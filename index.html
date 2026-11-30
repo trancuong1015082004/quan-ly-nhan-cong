@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quản lý nhân công công trình</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #f2f5f9; color: #1c2430; margin: 0; }
+  header { background: #17457f; color: #fff; padding: 14px 16px; }
+  header h1 { max-width: 960px; margin: auto; font-size: 20px; }
+  nav { max-width: 960px; margin: 12px auto 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  nav button { margin: 0; background: #fff; }
+  nav button.chon { background: #ffd166; border-color: #ffd166; font-weight: bold; }
+  main { max-width: 960px; margin: auto; padding: 14px 16px; }
+  h2 { font-size: 17px; margin-top: 0; }
+  section { display: none; background: #fff; border: 1px solid #d9dde3; border-radius: 10px; padding: 16px; overflow-x: auto; }
+  section.hien { display: block; }
+  input, select, button { font: inherit; padding: 7px 9px; margin: 0 6px 6px 0; border: 1px solid #b8c0cc; border-radius: 6px; }
+  button { cursor: pointer; background: #eef2f7; color: #1c2430; }
+  button.chinh { background: #17457f; border-color: #17457f; color: #fff; }
+  table { border-collapse: collapse; width: 100%; white-space: nowrap; margin-bottom: 10px; }
+  th, td { border-bottom: 1px solid #d9dde3; padding: 7px; text-align: left; }
+  th { background: #eef2f7; }
+  #thongBao { color: #b3261e; font-weight: bold; min-height: 22px; }
+  #bangThang th, #bangThang td { border: 1px solid #b8c0cc; padding: 4px; text-align: center; min-width: 28px; }
+  #bangThang th:first-child, #bangThang td:first-child { text-align: left; position: sticky; left: 0; background: #fff; }
+  .chiIn { display: none; }
+  /* Khi in: chỉ in bảng đang chọn, bỏ nút và ô nhập */
+  @media print {
+    @page { size: A4 landscape; margin: 8mm; }
+    body { background: #fff; color: #000; }
+    header, #thongBao, button, input, label, .khongIn { display: none !important; }
+    main { max-width: none; padding: 0; }
+    section { border: 0; padding: 0; overflow: visible; }
+    .chiIn { display: block; }
+    th.chiIn, td.chiIn { display: table-cell; min-width: 90px; }
+    body.inLuong #khoiThang, body.inThang #khoiLuong { display: none; }
+    body.inThang #bangThang { font-size: 8px; }
+    body.inThang #bangThang th, body.inThang #bangThang td { min-width: 0; padding: 2px; position: static; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Quản lý nhân công, chấm công và tính lương công trình</h1>
+  <nav>
+    <button data-tab="tabCT">Công trình</button>
+    <button data-tab="tabCN">Công nhân</button>
+    <button data-tab="tabCham">Chấm công</button>
+    <button data-tab="tabUng">Tạm ứng</button>
+    <button data-tab="tabThang">Tổng hợp tháng</button>
+    <button data-tab="tabDuLieu">Dữ liệu</button>
+  </nav>
+</header>
+<main>
+  <div id="thongBao" role="alert"></div>
+
+  <section id="tabCT">
+    <h2>Công trình</h2>
+    <input id="tenCT" placeholder="Tên công trình" aria-label="Tên công trình">
+    <button id="themCT" class="chinh">Thêm công trình</button>
+    <table><tbody id="bangCT"></tbody></table>
+  </section>
+
+  <section id="tabCN">
+    <h2>Thêm / sửa công nhân</h2>
+    <input id="ten" placeholder="Họ tên" aria-label="Họ tên">
+    <input id="nghe" placeholder="Nghề / tổ" aria-label="Nghề hoặc tổ">
+    <input id="luong" type="number" min="0" placeholder="Lương 1 công (đồng)" aria-label="Lương 1 công">
+    <button id="them" class="chinh">Thêm</button>
+    <button id="huy" hidden>Hủy sửa</button>
+    <table>
+      <thead><tr><th>Họ tên</th><th>Nghề / tổ</th><th>Lương 1 công</th><th></th></tr></thead>
+      <tbody id="bangCN"></tbody>
+    </table>
+  </section>
+
+  <section id="tabCham">
+    <h2>Chấm công theo ngày</h2>
+    <label>Ngày <input id="ngay" type="date"></label>
+    <input id="tim" placeholder="Tìm theo tên hoặc nghề" aria-label="Tìm công nhân">
+    <div>
+      <select id="ctNhanh" aria-label="Công trình chấm nhanh"></select>
+      <button id="chamNhanh" class="chinh">Chấm 1 công cho cả đội</button>
+    </div>
+    <table>
+      <thead><tr><th>Họ tên</th><th>Nghề</th><th>Công trình</th><th>Chấm công</th></tr></thead>
+      <tbody id="bangCham"></tbody>
+    </table>
+  </section>
+
+  <section id="tabUng">
+    <h2>Tạm ứng lương</h2>
+    <select id="nguoiUng" aria-label="Công nhân tạm ứng"></select>
+    <input id="ngayUng" type="date" aria-label="Ngày tạm ứng">
+    <input id="tienUng" type="number" min="0" placeholder="Số tiền (đồng)" aria-label="Số tiền tạm ứng">
+    <input id="ghiChu" placeholder="Ghi chú (nếu có)" aria-label="Ghi chú">
+    <button id="themUng" class="chinh">Ghi tạm ứng</button>
+    <table>
+      <thead><tr><th>Ngày</th><th>Họ tên</th><th>Số tiền</th><th>Ghi chú</th><th></th></tr></thead>
+      <tbody id="bangUng"></tbody>
+    </table>
+  </section>
+
+  <section id="tabThang">
+    <label>Tháng <input id="thang" type="month"></label>
+    <div id="khoiLuong">
+      <h2>Bảng lương tháng <span class="thangIn"></span></h2>
+      <button id="xuatLuong">Xuất Excel (CSV)</button>
+      <button id="inLuong">In bảng lương</button>
+      <table>
+        <thead><tr><th>Họ tên</th><th>Tổng công</th><th>Tiền công</th><th>Đã ứng</th><th>Còn lại</th><th class="chiIn">Ký nhận</th></tr></thead>
+        <tbody id="bangLuong"></tbody>
+      </table>
+      <p><b id="tongLuong"></b></p>
+      <table class="khongIn">
+        <thead><tr><th>Công trình</th><th>Số công</th><th>Chi phí nhân công</th></tr></thead>
+        <tbody id="bangChiPhi"></tbody>
+      </table>
+    </div>
+    <div id="khoiThang">
+      <h2>Bảng chấm công tháng <span class="thangIn"></span></h2>
+      <button id="xuatThang">Xuất Excel (CSV)</button>
+      <button id="inThang">In bảng chấm công</button>
+      <table id="bangThang"></table>
+    </div>
+  </section>
+
+  <section id="tabDuLieu">
+    <h2>Lưu và mở file dữ liệu</h2>
+    <p>Dữ liệu tự lưu trên trình duyệt này. Hãy lưu ra file sau mỗi lần làm việc. Muốn cập nhật tiếp (kể cả trên máy khác) thì mở lại file đó.</p>
+    <button id="luuFile" class="chinh">Lưu ra file (.json)</button>
+    <label>Mở file đã lưu <input id="moFile" type="file" accept=".json,application/json"></label>
+  </section>
+</main>
+
+<script>
+// Dữ liệu gồm: công trình, công nhân, chấm công, tạm ứng
+let duLieu = { congTrinh: [], congNhan: [], chamCong: {}, tamUng: [] };
+
+// Đọc dữ liệu đã lưu (giữ được cả dữ liệu của bản cũ)
+try {
+  const daLuu = JSON.parse(localStorage.getItem('chamcong-v1'));
+  if (daLuu) duLieu = Object.assign(duLieu, daLuu);
+} catch (e) {}
+
+let dangSua = null;   // mã công nhân đang sửa
+let choXoa = null;    // nút xóa đã bấm lần 1
+let chonTam = {};     // công trình đã chọn nhưng chưa chấm công
+
+function lay(id) { return document.getElementById(id); }
+function baoLoi(chu) { lay('thongBao').textContent = chu; }
+function luu() {
+  try { localStorage.setItem('chamcong-v1', JSON.stringify(duLieu)); }
+  catch (e) { baoLoi('Trình duyệt không cho lưu dữ liệu.'); }
+}
+function tien(so) { return Math.round(so).toLocaleString('vi-VN') + ' đ'; }
+function soCong(so) { return so.toLocaleString('vi-VN'); }
+function ngayViet(ngay) { return ngay.split('-').reverse().join('/'); }
+// Đổi ký tự đặc biệt để chữ nhập vào không bị hiểu là mã HTML
+function anToan(chu) {
+  return String(chu).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function tenCongNhan(id) {
+  const cn = duLieu.congNhan.find(x => x.id === id);
+  return cn ? cn.ten : '';
+}
+function nutXoa(loai, id) {
+  return `<button data-xoa="${loai}:${id}">${choXoa === loai + ':' + id ? 'Bấm lần nữa' : 'Xóa'}</button>`;
+}
+
+// Trả về tất cả lần chấm công trong 1 tháng (dạng 2026-11)
+function chamCongThang(thang) {
+  const ketQua = [];
+  for (const ngay in duLieu.chamCong) {
+    if (!thang || !ngay.startsWith(thang)) continue;
+    for (const id in duLieu.chamCong[ngay]) ketQua.push({ id: id, ...duLieu.chamCong[ngay][id] });
+  }
+  return ketQua;
+}
+
+// Chuyển giữa các tab
+function moTab(ma) {
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('hien', s.id === ma));
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('chon', b.dataset.tab === ma));
+  choXoa = null;
+  baoLoi('');
+  veBang();
+}
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => moTab(b.dataset.tab));
+
+// Danh sách công nhân khớp với ô tìm kiếm
+function locCongNhan() {
+  const tim = lay('tim').value.trim().toLowerCase();
+  return duLieu.congNhan.filter(cn => (cn.ten + ' ' + cn.nghe).toLowerCase().includes(tim));
+}
+
+// Tiền công, tiền đã ứng và còn lại của 1 công nhân trong tháng
+function tinhLuong(id, thang) {
+  let tongCong = 0, tienCong = 0, daUng = 0;
+  chamCongThang(thang).filter(x => x.id === id).forEach(x => {
+    tongCong += x.cong;
+    tienCong += x.cong * x.luong;
+  });
+  duLieu.tamUng.filter(x => x.id === id && thang && x.ngay.startsWith(thang)).forEach(x => daUng += x.tien);
+  return { tongCong, tienCong, daUng, conLai: tienCong - daUng };
+}
+
+function veBang() {
+  const ngay = lay('ngay').value, thang = lay('thang').value;
+  const chamNgay = duLieu.chamCong[ngay] || {};
+
+  lay('bangCT').innerHTML = duLieu.congTrinh.map(ct =>
+    `<tr><td>${anToan(ct.ten)}</td><td>${nutXoa('ct', ct.id)}</td></tr>`).join('') || '<tr><td>Chưa có công trình.</td></tr>';
+
+  lay('bangCN').innerHTML = duLieu.congNhan.map(cn =>
+    `<tr><td>${anToan(cn.ten)}</td><td>${anToan(cn.nghe)}</td><td>${tien(cn.luong)}</td><td><button data-sua="${cn.id}">Sửa</button> ${nutXoa('cn', cn.id)}</td></tr>`
+  ).join('') || '<tr><td colspan="4">Chưa có công nhân.</td></tr>';
+
+  const ctDangChon = lay('ctNhanh').value || (duLieu.congTrinh.length === 1 ? duLieu.congTrinh[0].id : '');
+  lay('ctNhanh').innerHTML = '<option value="">— chọn công trình —</option>' + duLieu.congTrinh.map(ct =>
+    `<option value="${ct.id}">${anToan(ct.ten)}</option>`).join('');
+  lay('ctNhanh').value = duLieu.congTrinh.some(ct => ct.id === ctDangChon) ? ctDangChon : '';
+
+  document.querySelectorAll('.thangIn').forEach(x => x.textContent = thang ? thang.slice(5) + '/' + thang.slice(0, 4) : '');
+
+  lay('bangCham').innerHTML = locCongNhan().map(cn => {
+    const banGhi = chamNgay[cn.id];
+    const cong = banGhi ? banGhi.cong : 0;
+    // Mặc định chọn công trình đầu tiên nếu chỉ có 1 công trình
+    const maCT = banGhi ? banGhi.ct : (chonTam[cn.id] || (duLieu.congTrinh.length === 1 ? duLieu.congTrinh[0].id : ''));
+    const dsCT = '<option value="">— chọn —</option>' + duLieu.congTrinh.map(ct =>
+      `<option value="${ct.id}" ${ct.id === maCT ? 'selected' : ''}>${anToan(ct.ten)}</option>`).join('');
+    const dsCong = [[0, 'Nghỉ'], [0.5, 'Nửa công'], [1, '1 công'], [1.5, '1,5 công (tăng ca)']].map(([giaTri, ten]) =>
+      `<option value="${giaTri}" ${giaTri === cong ? 'selected' : ''}>${ten}</option>`).join('');
+    return `<tr>
+      <td>${anToan(cn.ten)}</td><td>${anToan(cn.nghe)}</td>
+      <td><select data-ct="${cn.id}" aria-label="Công trình">${dsCT}</select></td>
+      <td><select data-cham="${cn.id}" aria-label="Chấm công" ${ngay ? '' : 'disabled'}>${dsCong}</select></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="4">Không có công nhân.</td></tr>';
+
+  const dangChon = lay('nguoiUng').value;
+  lay('nguoiUng').innerHTML = '<option value="">— chọn công nhân —</option>' + duLieu.congNhan.map(cn =>
+    `<option value="${cn.id}">${anToan(cn.ten)}</option>`).join('');
+  lay('nguoiUng').value = duLieu.congNhan.some(cn => cn.id === dangChon) ? dangChon : '';
+
+  lay('bangUng').innerHTML = duLieu.tamUng.filter(x => thang && x.ngay.startsWith(thang)).map(x =>
+    `<tr><td>${ngayViet(x.ngay)}</td><td>${anToan(tenCongNhan(x.id))}</td><td>${tien(x.tien)}</td><td>${anToan(x.ghiChu || '')}</td><td>${nutXoa('ung', x.ma)}</td></tr>`
+  ).join('') || '<tr><td colspan="5">Chưa có tạm ứng trong tháng đang xem (đổi tháng ở tab Tổng hợp tháng).</td></tr>';
+
+  let tongConLai = 0;
+  lay('bangLuong').innerHTML = duLieu.congNhan.map(cn => {
+    const kq = tinhLuong(cn.id, thang);
+    tongConLai += kq.conLai;
+    return `<tr><td>${anToan(cn.ten)}</td><td>${soCong(kq.tongCong)}</td><td>${tien(kq.tienCong)}</td><td>${tien(kq.daUng)}</td><td>${tien(kq.conLai)}</td><td class="chiIn"></td></tr>`;
+  }).join('');
+  lay('tongLuong').textContent = 'Tổng còn phải trả: ' + tien(tongConLai);
+
+  const cacLan = chamCongThang(thang);
+  const nhom = duLieu.congTrinh.concat({ id: '', ten: 'Chưa ghi công trình' });
+  lay('bangChiPhi').innerHTML = nhom.map(ct => {
+    const cuaCT = cacLan.filter(x => (x.ct || '') === ct.id);
+    if (ct.id === '' && cuaCT.length === 0) return '';
+    const cong = cuaCT.reduce((tong, x) => tong + x.cong, 0);
+    const chiPhi = cuaCT.reduce((tong, x) => tong + x.cong * x.luong, 0);
+    return `<tr><td>${anToan(ct.ten)}</td><td>${soCong(cong)}</td><td>${tien(chiPhi)}</td></tr>`;
+  }).join('');
+
+  veBangThang(thang);
+}
+
+// Mỗi công nhân 1 dòng, mỗi ngày trong tháng 1 cột
+function veBangThang(thang) {
+  if (!thang) { lay('bangThang').innerHTML = ''; return; }
+  const [nam, so] = thang.split('-').map(Number);
+  const soNgay = new Date(nam, so, 0).getDate();   // ngày cuối cùng của tháng
+  const cacNgay = [];
+  for (let i = 1; i <= soNgay; i++) cacNgay.push(thang + '-' + String(i).padStart(2, '0'));
+
+  const dau = '<tr><th>Họ tên</th>' + cacNgay.map((ngay, i) => `<th>${i + 1}</th>`).join('') + '<th>Tổng công</th></tr>';
+  const than = duLieu.congNhan.map(cn => {
+    const cacO = cacNgay.map(ngay => {
+      const banGhi = (duLieu.chamCong[ngay] || {})[cn.id];
+      return `<td>${banGhi ? soCong(banGhi.cong) : ''}</td>`;
+    }).join('');
+    return `<tr><td>${anToan(cn.ten)}</td>${cacO}<td><b>${soCong(tinhLuong(cn.id, thang).tongCong)}</b></td></tr>`;
+  }).join('');
+  // Dòng cuối: tổng công của cả đội theo từng ngày
+  const cuoi = '<tr><td><b>Cả đội</b></td>' + cacNgay.map(ngay => {
+    const tong = Object.values(duLieu.chamCong[ngay] || {}).reduce((t, x) => t + x.cong, 0);
+    return `<td>${tong ? soCong(tong) : ''}</td>`;
+  }).join('') + `<td><b>${soCong(chamCongThang(thang).reduce((t, x) => t + x.cong, 0))}</b></td></tr>`;
+  lay('bangThang').innerHTML = dau + than + cuoi;
+}
+
+function xongViec() { baoLoi(''); luu(); veBang(); }
+
+function xoaO() {
+  dangSua = null;
+  lay('ten').value = lay('nghe').value = lay('luong').value = '';
+  lay('them').textContent = 'Thêm';
+  lay('huy').hidden = true;
+}
+
+lay('themCT').onclick = () => {
+  const ten = lay('tenCT').value.trim();
+  if (!ten) return baoLoi('Hãy nhập tên công trình.');
+  duLieu.congTrinh.push({ id: 'ct' + Date.now(), ten: ten });
+  lay('tenCT').value = '';
+  xongViec();
+};
+
+// Nút Thêm dùng chung cho thêm mới và cập nhật
+lay('them').onclick = () => {
+  const ten = lay('ten').value.trim(), nghe = lay('nghe').value.trim(), luong = Number(lay('luong').value);
+  if (!ten || !(luong > 0)) return baoLoi('Hãy nhập họ tên và lương lớn hơn 0.');
+  if (dangSua) Object.assign(duLieu.congNhan.find(x => x.id === dangSua), { ten, nghe, luong });
+  else duLieu.congNhan.push({ id: 'cn' + Date.now(), ten, nghe, luong });
+  xoaO();
+  xongViec();
+};
+lay('huy').onclick = () => { xoaO(); baoLoi(''); };
+
+lay('themUng').onclick = () => {
+  const id = lay('nguoiUng').value, ngay = lay('ngayUng').value, soTien = Number(lay('tienUng').value);
+  if (!id || !ngay || !(soTien > 0)) return baoLoi('Hãy chọn công nhân, ngày và số tiền lớn hơn 0.');
+  duLieu.tamUng.push({ ma: 'u' + Date.now(), id: id, ngay: ngay, tien: soTien, ghiChu: lay('ghiChu').value.trim() });
+  lay('tienUng').value = lay('ghiChu').value = '';
+  lay('thang').value = ngay.slice(0, 7);   // chuyển sang tháng vừa ghi để thấy kết quả
+  xongViec();
+};
+
+lay('tim').oninput = veBang;
+
+// Chấm công, chọn công trình, đổi ngày, đổi tháng
+document.addEventListener('change', e => {
+  const maCham = e.target.dataset.cham, maCT = e.target.dataset.ct;
+  const id = maCham || maCT;
+  if (!id) {
+    if (e.target.id === 'ngay') { chonTam = {}; veBang(); }
+    if (e.target.id === 'thang') veBang();
+    return;
+  }
+  const ngay = lay('ngay').value;
+  const banGhi = (duLieu.chamCong[ngay] || {})[id];
+
+  if (maCT) {   // chọn công trình
+    if (!e.target.value) { veBang(); return baoLoi(banGhi ? 'Muốn bỏ chấm công thì chọn "Nghỉ".' : ''); }
+    chonTam[id] = e.target.value;
+    if (banGhi) banGhi.ct = e.target.value;
+    return xongViec();
+  }
+
+  const cong = Number(e.target.value);
+  if (cong === 0) {
+    if (banGhi) delete duLieu.chamCong[ngay][id];
+    return xongViec();
+  }
+  const ct = e.target.closest('tr').querySelector('[data-ct]').value;
+  if (!ct) { veBang(); return baoLoi('Hãy thêm và chọn công trình trước khi chấm công.'); }
+  if (!duLieu.chamCong[ngay]) duLieu.chamCong[ngay] = {};
+  // Giữ lương tại thời điểm chấm lần đầu
+  const luong = banGhi ? banGhi.luong : duLieu.congNhan.find(x => x.id === id).luong;
+  duLieu.chamCong[ngay][id] = { cong, luong, ct };
+  xongViec();
+});
+
+// Nút Sửa và Xóa
+document.addEventListener('click', e => {
+  const maSua = e.target.dataset.sua, maXoa = e.target.dataset.xoa;
+  if (maSua) {
+    const cn = duLieu.congNhan.find(x => x.id === maSua);
+    dangSua = maSua;
+    lay('ten').value = cn.ten; lay('nghe').value = cn.nghe; lay('luong').value = cn.luong;
+    lay('them').textContent = 'Cập nhật';
+    lay('huy').hidden = false;
+    lay('ten').scrollIntoView({ block: 'center' });
+    lay('ten').focus();
+  }
+  if (!maXoa) return;
+  if (choXoa !== maXoa) { choXoa = maXoa; return veBang(); }   // bấm 2 lần mới xóa
+  choXoa = null;
+  const [loai, id] = maXoa.split(':');
+  if (loai === 'ct') {
+    const daDung = Object.values(duLieu.chamCong).some(ngay => Object.values(ngay).some(x => x.ct === id));
+    if (daDung) { veBang(); return baoLoi('Không xóa được công trình đã có chấm công.'); }
+    duLieu.congTrinh = duLieu.congTrinh.filter(x => x.id !== id);
+  }
+  if (loai === 'cn') {
+    duLieu.congNhan = duLieu.congNhan.filter(x => x.id !== id);
+    duLieu.tamUng = duLieu.tamUng.filter(x => x.id !== id);
+    for (const ngay in duLieu.chamCong) delete duLieu.chamCong[ngay][id];
+    if (dangSua === id) xoaO();
+  }
+  if (loai === 'ung') duLieu.tamUng = duLieu.tamUng.filter(x => x.ma !== id);
+  xongViec();
+});
+
+// Lưu toàn bộ dữ liệu thành 1 file JSON tải về máy
+lay('luuFile').onclick = () => taiFile('cham-cong-' + new Date().toLocaleDateString('en-CA') + '.json',
+  JSON.stringify(duLieu, null, 2), 'application/json');
+
+// Kiểm tra file có đúng cấu trúc dữ liệu của web không
+function hopLe(d) {
+  const ma = x => typeof x === 'string' && /^\w+$/.test(x);
+  const chu = x => typeof x === 'string';
+  const duong = x => typeof x === 'number' && x > 0;
+  const ngay = x => /^\d{4}-\d{2}-\d{2}$/.test(x);
+  return !!d && [d.congTrinh, d.congNhan, d.tamUng].every(Array.isArray) &&
+    !!d.chamCong && typeof d.chamCong === 'object' &&
+    d.congTrinh.every(x => x && ma(x.id) && chu(x.ten)) &&
+    d.congNhan.every(x => x && ma(x.id) && chu(x.ten) && chu(x.nghe) && duong(x.luong)) &&
+    d.tamUng.every(x => x && ma(x.ma) && ma(x.id) && ngay(x.ngay) && duong(x.tien) && (x.ghiChu === undefined || chu(x.ghiChu))) &&
+    Object.entries(d.chamCong).every(([n, ds]) => ngay(n) && !!ds && Object.entries(ds).every(
+      ([id, x]) => ma(id) && !!x && duong(x.cong) && duong(x.luong) && (!x.ct || ma(x.ct))));
+}
+
+// Mở lại file đã lưu để cập nhật tiếp
+lay('moFile').onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = '';   // để lần sau chọn lại cùng file vẫn được
+  let moi;
+  try { moi = JSON.parse(await file.text()); } catch (loi) {}
+  if (!hopLe(moi)) return baoLoi('File không đúng định dạng dữ liệu chấm công.');
+  const dangCo = duLieu.congTrinh.length || duLieu.congNhan.length;
+  if (dangCo && !window.confirm('Dữ liệu đang có sẽ được thay bằng dữ liệu trong file. Tiếp tục?')) return;
+  duLieu = moi;
+  chonTam = {};
+  choXoa = null;
+  xoaO();
+  xongViec();
+  // Chuyển đến tháng mới nhất có chấm công
+  const cacNgay = Object.keys(duLieu.chamCong).sort();
+  if (cacNgay.length) { lay('thang').value = cacNgay[cacNgay.length - 1].slice(0, 7); veBang(); }
+  lay('thongBao').textContent = 'Đã mở file ' + file.name;
+  lay('thongBao').scrollIntoView({ block: 'center' });
+};
+
+// Chấm nhanh: 1 công cho những người đang hiện và chưa được chấm trong ngày
+lay('chamNhanh').onclick = () => {
+  const ngay = lay('ngay').value, ct = lay('ctNhanh').value;
+  if (!ngay || !ct) return baoLoi('Hãy chọn ngày và công trình để chấm nhanh.');
+  const chuaCham = locCongNhan().filter(cn => !(duLieu.chamCong[ngay] || {})[cn.id]);
+  if (!chuaCham.length) return baoLoi('Không còn ai chưa chấm trong ngày này.');
+  if (!duLieu.chamCong[ngay]) duLieu.chamCong[ngay] = {};
+  chuaCham.forEach(cn => duLieu.chamCong[ngay][cn.id] = { cong: 1, luong: cn.luong, ct: ct });
+  xongViec();
+  baoLoi('Đã chấm 1 công cho ' + chuaCham.length + ' người.');
+};
+
+// Tạo file CSV mở được bằng Excel. '\uFEFF' (BOM) giúp Excel đọc đúng tiếng Việt
+function taiCSV(tenFile, cacDong) {
+  const o = x => {
+    let chu = typeof x === 'number' ? String(x).replace('.', ',') : String(x);
+    if (typeof x !== 'number' && /^[=+\-@]/.test(chu)) chu = "'" + chu;   // không cho Excel hiểu là công thức
+    return '"' + chu.replace(/"/g, '""') + '"';
+  };
+  const noiDung = '\uFEFF' + cacDong.map(dong => dong.map(o).join(';')).join('\r\n');
+  taiFile(tenFile, noiDung, 'text/csv;charset=utf-8');
+}
+
+function taiFile(tenFile, noiDung, kieu) {
+  const lienKet = document.createElement('a');
+  lienKet.href = URL.createObjectURL(new Blob([noiDung], { type: kieu }));
+  lienKet.download = tenFile;
+  lienKet.click();
+  setTimeout(() => URL.revokeObjectURL(lienKet.href), 1000);
+}
+
+lay('xuatLuong').onclick = () => {
+  const thang = lay('thang').value;
+  if (!thang) return baoLoi('Hãy chọn tháng.');
+  taiCSV('bang-luong-' + thang + '.csv', [['Họ tên', 'Nghề', 'Tổng công', 'Tiền công', 'Đã ứng', 'Còn lại'],
+    ...duLieu.congNhan.map(cn => {
+      const kq = tinhLuong(cn.id, thang);
+      return [cn.ten, cn.nghe, kq.tongCong, kq.tienCong, kq.daUng, kq.conLai];
+    })]);
+};
+
+// Xuất đúng những gì đang hiện trong bảng chấm công tháng
+lay('xuatThang').onclick = () => {
+  const thang = lay('thang').value;
+  if (!thang) return baoLoi('Hãy chọn tháng.');
+  taiCSV('bang-cham-cong-' + thang + '.csv', [...lay('bangThang').rows].map(dong => [...dong.cells].map(o => o.textContent)));
+};
+
+function inBang(kieu) {
+  if (!lay('thang').value) return baoLoi('Hãy chọn tháng.');
+  document.body.className = kieu;
+  window.print();
+}
+lay('inLuong').onclick = () => inBang('inLuong');
+lay('inThang').onclick = () => inBang('inThang');
+window.onafterprint = () => document.body.className = '';
+
+// Mặc định là hôm nay và tháng hiện tại
+const homNay = new Date().toLocaleDateString('en-CA');
+lay('ngay').value = lay('ngayUng').value = homNay;
+lay('thang').value = homNay.slice(0, 7);
+moTab(duLieu.congNhan.length ? 'tabCham' : 'tabCT');
+</script>
+</body>
+</html>
