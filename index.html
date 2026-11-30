@@ -128,7 +128,7 @@
 
   <section id="tabDuLieu">
     <h2>Lưu và mở file dữ liệu</h2>
-    <p>Dữ liệu tự lưu trên trình duyệt này. Hãy lưu ra file sau mỗi lần làm việc. Muốn cập nhật tiếp (kể cả trên máy khác) thì mở lại file đó.</p>
+    <p><b>Web không tự lưu dữ liệu.</b> Đóng hoặc tải lại trang là mất, nên hãy lưu ra file trước khi thoát. Muốn xem lại dữ liệu cũ thì mở file đã lưu. Muốn làm mới thì bắt đầu từ tab Công trình.</p>
     <button id="luuFile" class="chinh">Lưu ra file (.json)</button>
     <label>Mở file đã lưu <input id="moFile" type="file" accept=".json,application/json"></label>
   </section>
@@ -138,11 +138,8 @@
 // Dữ liệu gồm: công trình, công nhân, chấm công, tạm ứng
 let duLieu = { congTrinh: [], congNhan: [], chamCong: {}, tamUng: [] };
 
-// Đọc dữ liệu đã lưu (giữ được cả dữ liệu của bản cũ)
-try {
-  const daLuu = JSON.parse(localStorage.getItem('chamcong-v1'));
-  if (daLuu) duLieu = Object.assign(duLieu, daLuu);
-} catch (e) {}
+// Web KHÔNG tự lưu: mỗi lần mở là trống, muốn xem dữ liệu cũ thì mở file .json
+let chuaLuu = false;  // true khi có thay đổi chưa lưu ra file
 
 let dangSua = null;   // mã công nhân đang sửa
 let choXoa = null;    // nút xóa đã bấm lần 1
@@ -150,10 +147,6 @@ let chonTam = {};     // công trình đã chọn nhưng chưa chấm công
 
 function lay(id) { return document.getElementById(id); }
 function baoLoi(chu) { lay('thongBao').textContent = chu; }
-function luu() {
-  try { localStorage.setItem('chamcong-v1', JSON.stringify(duLieu)); }
-  catch (e) { baoLoi('Trình duyệt không cho lưu dữ liệu.'); }
-}
 function tien(so) { return Math.round(so).toLocaleString('vi-VN') + ' đ'; }
 function soCong(so) { return so.toLocaleString('vi-VN'); }
 function ngayViet(ngay) { return ngay.split('-').reverse().join('/'); }
@@ -294,7 +287,14 @@ function veBangThang(thang) {
   lay('bangThang').innerHTML = dau + than + cuoi;
 }
 
-function xongViec() { baoLoi(''); luu(); veBang(); }
+function xongViec() { baoLoi(''); chuaLuu = true; veBang(); }
+
+// Nhắc người dùng nếu đóng hoặc tải lại trang khi chưa lưu
+window.addEventListener('beforeunload', e => {
+  if (!chuaLuu) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
 
 function xoaO() {
   dangSua = null;
@@ -398,8 +398,11 @@ document.addEventListener('click', e => {
 });
 
 // Lưu toàn bộ dữ liệu thành 1 file JSON tải về máy
-lay('luuFile').onclick = () => taiFile('cham-cong-' + new Date().toLocaleDateString('en-CA') + '.json',
-  JSON.stringify(duLieu, null, 2), 'application/json');
+lay('luuFile').onclick = () => {
+  taiFile('cham-cong-' + new Date().toLocaleDateString('en-CA') + '.json', JSON.stringify(duLieu, null, 2), 'application/json');
+  chuaLuu = false;
+  baoLoi('Đã tải file dữ liệu về máy. Hãy kiểm tra trong thư mục Downloads.');
+};
 
 // Kiểm tra file có đúng cấu trúc dữ liệu của web không
 function hopLe(d) {
@@ -431,6 +434,7 @@ lay('moFile').onchange = async e => {
   choXoa = null;
   xoaO();
   xongViec();
+  chuaLuu = false;   // vừa mở file, chưa có thay đổi
   // Chuyển đến tháng mới nhất có chấm công
   const cacNgay = Object.keys(duLieu.chamCong).sort();
   if (cacNgay.length) { lay('thang').value = cacNgay[cacNgay.length - 1].slice(0, 7); veBang(); }
@@ -499,7 +503,7 @@ window.onafterprint = () => document.body.className = '';
 const homNay = new Date().toLocaleDateString('en-CA');
 lay('ngay').value = lay('ngayUng').value = homNay;
 lay('thang').value = homNay.slice(0, 7);
-moTab(duLieu.congNhan.length ? 'tabCham' : 'tabCT');
+moTab('tabDuLieu');
 </script>
 </body>
 </html>
