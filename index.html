@@ -3,507 +3,1149 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quản lý nhân công công trình</title>
+<title>Quản lý nhân sự, chấm công & quỹ lương công ty nhỏ</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
-  body { font-family: system-ui, sans-serif; background: #f2f5f9; color: #1c2430; margin: 0; }
-  header { background: #17457f; color: #fff; padding: 14px 16px; }
-  header h1 { max-width: 960px; margin: auto; font-size: 20px; }
-  nav { max-width: 960px; margin: 12px auto 0; display: flex; flex-wrap: wrap; gap: 6px; }
-  nav button { margin: 0; background: #fff; }
-  nav button.chon { background: #ffd166; border-color: #ffd166; font-weight: bold; }
-  main { max-width: 960px; margin: auto; padding: 14px 16px; }
-  h2 { font-size: 17px; margin-top: 0; }
-  section { display: none; background: #fff; border: 1px solid #d9dde3; border-radius: 10px; padding: 16px; overflow-x: auto; }
+  :root {
+    --navy: #17457f;
+    --navy-dark: #10325d;
+    --gold: #ffd166;
+    --bg: #f2f5f9;
+    --card: #ffffff;
+    --text: #1c2430;
+    --muted: #5a6577;
+    --border: #d9dde3;
+    --input-border: #b8c0cc;
+    --soft: #eef2f7;
+    --danger: #b3261e;
+    --ok: #1b6b3a;
+    --accent-bg: #edf4f7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    line-height: 1.45;
+  }
+  header {
+    background: linear-gradient(135deg, var(--navy), var(--navy-dark));
+    color: #fff;
+    padding: 16px;
+    box-shadow: 0 2px 8px rgba(16, 50, 93, 0.14);
+  }
+  .header-top {
+    max-width: 1180px;
+    margin: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+  .trang-thai-luu {
+    font-size: 13px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+  .trang-thai-luu.canh-bao {
+    background: var(--gold);
+    color: #1c2430;
+    border-color: var(--gold);
+    font-weight: 600;
+  }
+  nav {
+    max-width: 1180px;
+    margin: 14px auto 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  nav button {
+    margin: 0;
+    background: rgba(255, 255, 255, 0.94);
+    color: var(--text);
+    border: 1px solid transparent;
+    font-weight: 500;
+  }
+  nav button:hover { background: #fff; }
+  nav button.chon {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #1c2430;
+    font-weight: 700;
+  }
+  main {
+    max-width: 1180px;
+    margin: auto;
+    padding: 16px;
+  }
+  h2 {
+    font-size: 17px;
+    margin: 0 0 12px;
+    color: var(--navy-dark);
+  }
+  h3 {
+    font-size: 15px;
+    margin: 14px 0 8px;
+    color: var(--navy-dark);
+  }
+  section {
+    display: none;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    overflow-x: auto;
+    box-shadow: 0 1px 3px rgba(16, 50, 93, 0.05);
+  }
   section.hien { display: block; }
-  input, select, button { font: inherit; padding: 7px 9px; margin: 0 6px 6px 0; border: 1px solid #b8c0cc; border-radius: 6px; }
-  button { cursor: pointer; background: #eef2f7; color: #1c2430; }
-  button.chinh { background: #17457f; border-color: #17457f; color: #fff; }
-  table { border-collapse: collapse; width: 100%; white-space: nowrap; margin-bottom: 10px; }
-  th, td { border-bottom: 1px solid #d9dde3; padding: 7px; text-align: left; }
-  th { background: #eef2f7; }
-  #thongBao { color: #b3261e; font-weight: bold; min-height: 22px; }
-  #bangThang th, #bangThang td { border: 1px solid #b8c0cc; padding: 4px; text-align: center; min-width: 28px; }
-  #bangThang th:first-child, #bangThang td:first-child { text-align: left; position: sticky; left: 0; background: #fff; }
+  input, select, textarea, button {
+    font: inherit;
+    padding: 7px 10px;
+    margin: 0 6px 8px 0;
+    border: 1px solid var(--input-border);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--text);
+  }
+  input:focus, select:focus, textarea:focus, button:focus-visible {
+    outline: 2px solid var(--navy);
+    outline-offset: 1px;
+  }
+  button {
+    cursor: pointer;
+    background: var(--soft);
+    color: var(--text);
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  button:hover { background: #e2e8f0; }
+  button.chinh {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+    font-weight: 600;
+  }
+  button.chinh:hover {
+    background: var(--navy-dark);
+    border-color: var(--navy-dark);
+  }
+  button.phu {
+    background: #fff;
+    border-color: var(--navy);
+    color: var(--navy);
+    font-weight: 600;
+  }
+  button.phu:hover { background: #f0f5fb; }
+  .thanh-cong-cu {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .thanh-cong-cu > * { margin-bottom: 4px; }
+  .goi-y {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0 0 10px;
+  }
+  #thongBao {
+    color: var(--danger);
+    font-weight: 600;
+    min-height: 22px;
+    margin-bottom: 8px;
+  }
+  #thongBao.ok { color: var(--ok); }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .kpi-card {
+    background: var(--accent-bg);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--navy);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .kpi-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .kpi-value {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--navy-dark);
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    white-space: nowrap;
+    margin-bottom: 14px;
+    font-size: 14px;
+  }
+  th, td {
+    border-bottom: 1px solid var(--border);
+    padding: 8px 9px;
+    text-align: left;
+    vertical-align: middle;
+  }
+  th {
+    background: var(--soft);
+    font-weight: 600;
+    color: var(--navy-dark);
+  }
+  th.so, td.so { text-align: right; }
+  th.giua, td.giua { text-align: center; }
+  tbody tr:hover { background: #fafbfd; }
+  tr.tong-hang td {
+    background: var(--soft);
+    font-weight: 700;
+    color: var(--navy-dark);
+    border-top: 2px solid var(--navy);
+    border-bottom: 2px solid var(--navy);
+  }
+  td select, td input {
+    margin: 0;
+    padding: 5px 7px;
+    font-size: 13px;
+  }
+  td input.so-nho {
+    width: 118px;
+    text-align: right;
+  }
+  td input.ten-nho {
+    min-width: 155px;
+  }
+  .thanh-ty-trong {
+    width: 90px;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  .thanh-ty-trong > i {
+    display: block;
+    height: 100%;
+    background: var(--navy);
+  }
+  .the-du-lieu {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 12px;
+    background: #fcfdff;
+  }
   .chiIn { display: none; }
-  /* Khi in: chỉ in bảng đang chọn, bỏ nút và ô nhập */
+
+  @media (max-width: 640px) {
+    body { font-size: 15px; }
+    main { padding: 12px; }
+    section { padding: 14px; }
+    input, select, button { width: 100%; margin-right: 0; }
+    .thanh-cong-cu button, .thanh-cong-cu select, .thanh-cong-cu label { width: auto; flex: 1 1 auto; }
+    td button { width: auto; margin-bottom: 2px; }
+  }
+
   @media print {
     @page { size: A4 landscape; margin: 8mm; }
     body { background: #fff; color: #000; }
-    header, #thongBao, button, input, label, .khongIn { display: none !important; }
+    header, #thongBao, button, input, select, textarea, label, .khongIn { display: none !important; }
     main { max-width: none; padding: 0; }
-    section { border: 0; padding: 0; overflow: visible; }
+    section { border: 0; padding: 0; overflow: visible; box-shadow: none; display: block !important; }
+    th { background: #eee !important; color: #000 !important; }
     .chiIn { display: block; }
     th.chiIn, td.chiIn { display: table-cell; min-width: 90px; }
-    body.inLuong #khoiThang, body.inThang #khoiLuong { display: none; }
-    body.inThang #bangThang { font-size: 8px; }
-    body.inThang #bangThang th, body.inThang #bangThang td { min-width: 0; padding: 2px; position: static; }
   }
 </style>
 </head>
 <body>
 <header>
-  <h1>Quản lý nhân công, chấm công và tính lương công trình</h1>
+  <div class="header-top">
+    <h1>Quản lý nhân sự, chấm công & quỹ lương công ty nhỏ</h1>
+    <span id="trangThaiLuu" class="trang-thai-luu">Chưa lưu file</span>
+  </div>
   <nav>
-    <button data-tab="tabCT">Công trình</button>
-    <button data-tab="tabCN">Công nhân</button>
-    <button data-tab="tabCham">Chấm công</button>
-    <button data-tab="tabUng">Tạm ứng</button>
-    <button data-tab="tabThang">Tổng hợp tháng</button>
-    <button data-tab="tabDuLieu">Dữ liệu</button>
+    <button type="button" data-tab="tabNhanVien" class="chon">1. Nhân viên & Lương</button>
+    <button type="button" data-tab="tabChamCong">2. Chấm công theo ngày</button>
+    <button type="button" data-tab="tabChucVu">3. Chức vụ & Mô phỏng</button>
+    <button type="button" data-tab="tabDuLieu">4. Xuất Excel & Lưu file</button>
   </nav>
 </header>
+
 <main>
+  <div style="background:#fff8e6;border:1px solid #f0c36d;color:#5c3c00;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:13px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+    <span><b>Chế độ không tự lưu:</b> Mọi dữ liệu chỉ nằm tạm trên bộ nhớ RAM khi đang mở trang. Khi bạn thoát hoặc tải lại trang, dữ liệu thay đổi sẽ tự động xóa sạch — hãy tải file <code>.json</code> hoặc <code>.xlsx</code> về máy nếu muốn giữ lại.</span>
+    <button id="xoaTrangTatCa" type="button" style="margin:0;background:#fff;border-color:#d99b26;color:#5c3c00;font-weight:600;">Làm mới / Xóa trắng phiên này</button>
+  </div>
   <div id="thongBao" role="alert"></div>
 
-  <section id="tabCT">
-    <h2>Công trình</h2>
-    <input id="tenCT" placeholder="Tên công trình" aria-label="Tên công trình">
-    <button id="themCT" class="chinh">Thêm công trình</button>
-    <table><tbody id="bangCT"></tbody></table>
-  </section>
+  <!-- TAB 1: NHÂN VIÊN CÓ HỌ TÊN + TỰ ĐỘNG ĐỔI LƯƠNG KHI ĐỔI CHỨC VỤ / THỜI GIAN LÀM VIỆC -->
+  <section id="tabNhanVien" class="hien">
+    <h2>Danh sách nhân viên & tính lương theo chức vụ, thời gian làm việc</h2>
+    <p class="goi-y">Khi bạn đổi <b>Chức vụ</b> hoặc <b>Hình thức / Thời gian làm việc</b> của từng nhân viên, lương cơ bản, phụ cấp, thưởng dự kiến, đơn giá 1 ngày công và thu nhập tháng sẽ tự động cập nhật theo bảng chức vụ.</p>
 
-  <section id="tabCN">
-    <h2>Thêm / sửa công nhân</h2>
-    <input id="ten" placeholder="Họ tên" aria-label="Họ tên">
-    <input id="nghe" placeholder="Nghề / tổ" aria-label="Nghề hoặc tổ">
-    <input id="luong" type="number" min="0" placeholder="Lương 1 công (đồng)" aria-label="Lương 1 công">
-    <button id="them" class="chinh">Thêm</button>
-    <button id="huy" hidden>Hủy sửa</button>
+    <div class="kpi-grid" id="kpiNhanVien"></div>
+
+    <div class="thanh-cong-cu">
+      <input id="tenNV" placeholder="Họ tên nhân viên mới" aria-label="Họ tên nhân viên">
+      <select id="chucVuNV" aria-label="Chức vụ"></select>
+      <select id="hinhThucNV" aria-label="Hình thức làm việc">
+        <option value="Toàn thời gian">Toàn thời gian (100%)</option>
+        <option value="Thời vụ / Hợp đồng">Thời vụ / Hợp đồng (80%)</option>
+        <option value="Bán thời gian / Linh hoạt">Bán thời gian / Linh hoạt (60%)</option>
+      </select>
+      <button id="themNV" type="button" class="chinh">Thêm nhân viên</button>
+    </div>
+
+    <div class="thanh-cong-cu">
+      <input id="timNV" placeholder="Tìm theo tên, chức vụ hoặc bộ phận..." aria-label="Tìm nhân viên">
+      <select id="locBoPhanNV" aria-label="Lọc theo bộ phận">
+        <option value="">— Tất cả bộ phận —</option>
+        <option value="Điều hành & Quản lý">Điều hành & Quản lý</option>
+        <option value="Kinh doanh & Marketing">Kinh doanh & Marketing</option>
+        <option value="Vận hành & Kỹ thuật">Vận hành & Kỹ thuật</option>
+        <option value="Hành chính - Kế toán">Hành chính - Kế toán</option>
+      </select>
+    </div>
+
     <table>
-      <thead><tr><th>Họ tên</th><th>Nghề / tổ</th><th>Lương 1 công</th><th></th></tr></thead>
-      <tbody id="bangCN"></tbody>
+      <thead>
+        <tr>
+          <th>Mã NV</th>
+          <th>Họ tên nhân viên</th>
+          <th>Chức vụ</th>
+          <th>Bộ phận</th>
+          <th>Hình thức / Thời gian làm việc</th>
+          <th class="so">Lương cơ bản</th>
+          <th class="so">Phụ cấp</th>
+          <th class="so">Thưởng dự kiến</th>
+          <th class="so">Lương tháng chuẩn</th>
+          <th class="so">Lương theo công</th>
+          <th class="giua">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody id="bangNhanVien"></tbody>
+    </table>
+
+    <h3>Phân bổ nhân sự & quỹ lương theo bộ phận</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Bộ phận</th>
+          <th class="giua">Số nhân sự</th>
+          <th class="so">Tỷ trọng nhân sự</th>
+          <th class="so">Tổng lương cơ bản</th>
+          <th class="so">Tổng phụ cấp</th>
+          <th class="so">Tổng chi phí / tháng</th>
+          <th class="so">Tỷ trọng chi phí</th>
+        </tr>
+      </thead>
+      <tbody id="bangBoPhan"></tbody>
     </table>
   </section>
 
-  <section id="tabCham">
-    <h2>Chấm công theo ngày</h2>
-    <label>Ngày <input id="ngay" type="date"></label>
-    <input id="tim" placeholder="Tìm theo tên hoặc nghề" aria-label="Tìm công nhân">
-    <div>
-      <select id="ctNhanh" aria-label="Công trình chấm nhanh"></select>
-      <button id="chamNhanh" class="chinh">Chấm 1 công cho cả đội</button>
+  <!-- TAB 2: CHẤM CÔNG THEO NGÀY & TÍNH SỐ TIỀN TƯƠNG ỨNG -->
+  <section id="tabChamCong">
+    <h2>Chấm công theo ngày & số tiền tương ứng</h2>
+    <p class="goi-y">Mỗi tháng chuẩn <b>26 ngày công</b>: biết <b>1 công bao nhiêu tiền</b> thì cộng bao nhiêu công sẽ ra số tiền tương ứng, và đi làm đủ <b>26 công</b> sẽ bằng đúng <b>Lương tháng chuẩn</b>.</p>
+
+    <div class="thanh-cong-cu">
+      <label>Ngày chấm công <input id="ngayCham" type="date"></label>
+      <label>Tháng tổng hợp công <input id="thangCham" type="month"></label>
+      <input id="timCham" placeholder="Tìm tên hoặc chức vụ..." aria-label="Tìm khi chấm công">
     </div>
+
+    <div class="thanh-cong-cu">
+      <button id="chamTatCa1Cong" type="button" class="chinh">Chấm 1 công cho tất cả</button>
+      <button id="chepNgayGanNhat" type="button" class="phu">Chép công ngày gần nhất</button>
+      <button id="xoaChamNgay" type="button">Xóa chấm công ngày này</button>
+    </div>
+
+    <div class="kpi-grid" id="kpiChamCong"></div>
+
     <table>
-      <thead><tr><th>Họ tên</th><th>Nghề</th><th>Công trình</th><th>Chấm công</th></tr></thead>
-      <tbody id="bangCham"></tbody>
+      <thead>
+        <tr>
+          <th>Họ tên nhân viên</th>
+          <th>Chức vụ</th>
+          <th>Thời gian làm việc</th>
+          <th class="so">Lương tháng chuẩn</th>
+          <th class="so">Lương ngày (1 công)</th>
+          <th class="giua">Chấm công ngày</th>
+          <th class="so">Thành tiền ngày</th>
+          <th class="so">Tổng công tháng</th>
+          <th class="so">Tiền công tháng</th>
+        </tr>
+      </thead>
+      <tbody id="bangChamCong"></tbody>
     </table>
   </section>
 
-  <section id="tabUng">
-    <h2>Tạm ứng lương</h2>
-    <select id="nguoiUng" aria-label="Công nhân tạm ứng"></select>
-    <input id="ngayUng" type="date" aria-label="Ngày tạm ứng">
-    <input id="tienUng" type="number" min="0" placeholder="Số tiền (đồng)" aria-label="Số tiền tạm ứng">
-    <input id="ghiChu" placeholder="Ghi chú (nếu có)" aria-label="Ghi chú">
-    <button id="themUng" class="chinh">Ghi tạm ứng</button>
+  <!-- TAB 3: BẢNG CHỨC VỤ GỐC (Từ Excel) & MÔ PHỎNG BHXH / THƯỞNG -->
+  <section id="tabChucVu">
+    <h2>Bảng chức vụ & mức lương chuẩn</h2>
+    <p class="goi-y">Chỉnh sửa mức chuẩn của từng chức vụ (100% thời gian) hoặc hệ số % thời gian làm việc — mọi nhân viên thuộc chức vụ/hình thức đó sẽ tự động cập nhật theo.</p>
+
+    <div class="thanh-cong-cu">
+      <label>Hệ số Toàn thời gian (%) <input id="heSoToanTG" type="number" min="10" max="200" step="1" style="width:76px"></label>
+      <label>Hệ số Thời vụ / Hợp đồng (%) <input id="heSoThoiVu" type="number" min="10" max="200" step="1" style="width:76px"></label>
+      <label>Hệ số Bán thời gian / Linh hoạt (%) <input id="heSoBanTG" type="number" min="10" max="200" step="1" style="width:76px"></label>
+      <label>Tỷ lệ trích BHXH (%) <input id="tyLeBHXH" type="number" min="0" max="50" step="0.1" style="width:76px"></label>
+    </div>
+
     <table>
-      <thead><tr><th>Ngày</th><th>Họ tên</th><th>Số tiền</th><th>Ghi chú</th><th></th></tr></thead>
-      <tbody id="bangUng"></tbody>
+      <thead>
+        <tr>
+          <th>Chức vụ</th>
+          <th>Bộ phận</th>
+          <th class="so">Lương cơ bản / người</th>
+          <th class="so">Phụ cấp / người</th>
+          <th class="so">Lương tháng chuẩn / người</th>
+          <th>Trách nhiệm chính</th>
+        </tr>
+      </thead>
+      <tbody id="bangChucVu"></tbody>
+    </table>
+
+    <h3>Mô phỏng thu nhập thực nhận (kèm Thưởng / Hoa hồng & khấu trừ BHXH)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Chức vụ</th>
+          <th class="so">Lương cơ bản (1 người)</th>
+          <th class="so">Phụ cấp (1 người)</th>
+          <th class="so">Thưởng / Hoa hồng dự kiến</th>
+          <th class="so">Khấu trừ BHXH (1 người)</th>
+          <th class="so">Thu nhập thực nhận (1 người)</th>
+          <th>Ghi chú chính sách lương</th>
+        </tr>
+      </thead>
+      <tbody id="bangMoPhong"></tbody>
     </table>
   </section>
 
-  <section id="tabThang">
-    <label>Tháng <input id="thang" type="month"></label>
-    <div id="khoiLuong">
-      <h2>Bảng lương tháng <span class="thangIn"></span></h2>
-      <button id="xuatLuong">Xuất Excel (CSV)</button>
-      <button id="inLuong">In bảng lương</button>
-      <table>
-        <thead><tr><th>Họ tên</th><th>Tổng công</th><th>Tiền công</th><th>Đã ứng</th><th>Còn lại</th><th class="chiIn">Ký nhận</th></tr></thead>
-        <tbody id="bangLuong"></tbody>
-      </table>
-      <p><b id="tongLuong"></b></p>
-      <table class="khongIn">
-        <thead><tr><th>Công trình</th><th>Số công</th><th>Chi phí nhân công</th></tr></thead>
-        <tbody id="bangChiPhi"></tbody>
-      </table>
-    </div>
-    <div id="khoiThang">
-      <h2>Bảng chấm công tháng <span class="thangIn"></span></h2>
-      <button id="xuatThang">Xuất Excel (CSV)</button>
-      <button id="inThang">In bảng chấm công</button>
-      <table id="bangThang"></table>
-    </div>
-  </section>
-
+  <!-- TAB 4: XUẤT EXCEL (.xlsx) & LƯU FILE -->
   <section id="tabDuLieu">
-    <h2>Lưu và mở file dữ liệu</h2>
-    <p><b>Web không tự lưu dữ liệu.</b> Đóng hoặc tải lại trang là mất, nên hãy lưu ra file trước khi thoát. Muốn xem lại dữ liệu cũ thì mở file đã lưu. Muốn làm mới thì bắt đầu từ tab Công trình.</p>
-    <button id="luuFile" class="chinh">Lưu ra file (.json)</button>
-    <label>Mở file đã lưu <input id="moFile" type="file" accept=".json,application/json"></label>
+    <h2>Xuất file Excel & Lưu dữ liệu</h2>
+
+    <div class="the-du-lieu">
+      <h3>Xuất file Excel (.xlsx), lưu/mở file (.json) & In báo cáo</h3>
+      <div class="thanh-cong-cu">
+        <button id="xuatExcelXlsx" type="button" class="chinh">Xuất file Excel (.xlsx)</button>
+        <button id="luuJson" type="button" class="phu">Lưu file (.json)</button>
+        <label>Mở file (.json) <input id="moJson" type="file" accept=".json,application/json"></label>
+        <button id="inBaoCao" type="button">In báo cáo (A4 ngang)</button>
+      </div>
+    </div>
   </section>
 </main>
 
 <script>
-// Dữ liệu gồm: công trình, công nhân, chấm công, tạm ứng
-let duLieu = { congTrinh: [], congNhan: [], chamCong: {}, tamUng: [] };
+// Dữ liệu khởi tạo chuẩn khớp với Bang_Chuc_Vu_Va_Luong_Cong_Ty_Nho.xlsx
+const DU_LIEU_MAC_DINH = {
+  heSoHinhThuc: {
+    "Toàn thời gian": 1.0,
+    "Thời vụ / Hợp đồng": 0.8,
+    "Bán thời gian / Linh hoạt": 0.6
+  },
+  tyLeBHXH: 0.105,
+  ngayChuanThang: 26,
+  chucVu: [
+    { id: "cv_1", ten: "Giám đốc / Chủ doanh nghiệp", boPhan: "Điều hành & Quản lý", slMau: 1, hinhThucMau: "Toàn thời gian", luongCoBan: 22000000, phuCap: 3000000, thuong: 4000000, trachNhiem: "Định hướng kinh doanh, quản lý tài chính và khách hàng lớn", ghiChu: "Thưởng lợi nhuận quý / năm theo hiệu quả kinh doanh" },
+    { id: "cv_2", ten: "Quản lý vận hành / Trưởng nhóm", boPhan: "Điều hành & Quản lý", slMau: 1, hinhThucMau: "Toàn thời gian", luongCoBan: 14000000, phuCap: 1500000, thuong: 2000000, trachNhiem: "Điều phối công việc hằng ngày, giám sát tiến độ và chất lượng", ghiChu: "Thưởng KPI vận hành & đúng tiến độ" },
+    { id: "cv_3", ten: "Nhân viên Kinh doanh (Sales)", boPhan: "Kinh doanh & Marketing", slMau: 2, hinhThucMau: "Toàn thời gian", luongCoBan: 8500000, phuCap: 1000000, thuong: 3500000, trachNhiem: "Tìm kiếm khách hàng mới, tư vấn báo giá và chăm sóc khách hàng", ghiChu: "Hoa hồng doanh số theo hợp đồng chốt thành công" },
+    { id: "cv_4", ten: "Nhân viên Marketing / Nội dung", boPhan: "Kinh doanh & Marketing", slMau: 1, hinhThucMau: "Toàn thời gian", luongCoBan: 9000000, phuCap: 800000, thuong: 1500000, trachNhiem: "Quản lý kênh truyền thông, chạy quảng cáo và thiết kế nội dung", ghiChu: "Thưởng theo lượt tiếp cận / hiệu quả chiến dịch" },
+    { id: "cv_5", ten: "Nhân viên Chăm sóc khách hàng", boPhan: "Kinh doanh & Marketing", slMau: 1, hinhThucMau: "Toàn thời gian", luongCoBan: 7500000, phuCap: 700000, thuong: 1000000, trachNhiem: "Tiếp nhận yêu cầu, hỗ trợ sau bán và duy trì sự hài lòng khách", ghiChu: "Thưởng đánh giá hài lòng khách hàng" },
+    { id: "cv_6", ten: "Kỹ thuật viên / Chuyên viên sản phẩm", boPhan: "Vận hành & Kỹ thuật", slMau: 2, hinhThucMau: "Toàn thời gian", luongCoBan: 11500000, phuCap: 1000000, thuong: 1500000, trachNhiem: "Triển khai dịch vụ/sản phẩm, xử lý kỹ thuật và bảo trì", ghiChu: "Thưởng hoàn thành hạng mục kỹ thuật" },
+    { id: "cv_7", ten: "Nhân viên Kho / Giao nhận", boPhan: "Vận hành & Kỹ thuật", slMau: 1, hinhThucMau: "Toàn thời gian", luongCoBan: 7500000, phuCap: 800000, thuong: 800000, trachNhiem: "Quản lý xuất nhập tồn kho, đóng gói và điều phối giao nhận", ghiChu: "Thưởng kiểm kê chính xác, giao hàng an toàn" },
+    { id: "cv_8", ten: "Kế toán tổng hợp", boPhan: "Hành chính - Kế toán", slMau: 1, hinhThucMau: "Toàn thời gian", luongCoBan: 10500000, phuCap: 800000, thuong: 1000000, trachNhiem: "Hạch toán thu chi, kê khai thuế, làm bảng lương và công nợ", ghiChu: "Thưởng quyết toán đúng hạn, không sai sót" },
+    { id: "cv_9", ten: "Nhân viên Hành chính - Nhân sự", boPhan: "Hành chính - Kế toán", slMau: 2, hinhThucMau: "Bán thời gian / Linh hoạt", luongCoBan: 7000000, phuCap: 500000, thuong: 500000, trachNhiem: "Văn thư, mua sắm văn phòng phẩm, tuyển dụng và hỗ trợ nhân sự", ghiChu: "Hỗ trợ công tác hành chính / tuyển dụng" }
+  ],
+  nhanVien: [
+    { id: "nv_01", ma: "NV01", hoTen: "Nguyễn Minh Tuấn", chucVuId: "cv_1", hinhThuc: "Toàn thời gian" },
+    { id: "nv_02", ma: "NV02", hoTen: "Trần Quốc Bảo", chucVuId: "cv_2", hinhThuc: "Toàn thời gian" },
+    { id: "nv_03", ma: "NV03", hoTen: "Lê Hoàng Nam", chucVuId: "cv_3", hinhThuc: "Toàn thời gian" },
+    { id: "nv_04", ma: "NV04", hoTen: "Phạm Thu Hà", chucVuId: "cv_3", hinhThuc: "Toàn thời gian" },
+    { id: "nv_05", ma: "NV05", hoTen: "Đỗ Khánh Linh", chucVuId: "cv_4", hinhThuc: "Toàn thời gian" },
+    { id: "nv_06", ma: "NV06", hoTen: "Vũ Bảo Ngọc", chucVuId: "cv_5", hinhThuc: "Toàn thời gian" },
+    { id: "nv_07", ma: "NV07", hoTen: "Hoàng Gia Huy", chucVuId: "cv_6", hinhThuc: "Toàn thời gian" },
+    { id: "nv_08", ma: "NV08", hoTen: "Bùi Đức Anh", chucVuId: "cv_6", hinhThuc: "Toàn thời gian" },
+    { id: "nv_09", ma: "NV09", hoTen: "Ngô Văn Hùng", chucVuId: "cv_7", hinhThuc: "Toàn thời gian" },
+    { id: "nv_10", ma: "NV10", hoTen: "Đặng Mai Phương", chucVuId: "cv_8", hinhThuc: "Toàn thời gian" },
+    { id: "nv_11", ma: "NV11", hoTen: "Phan Thảo Vy", chucVuId: "cv_9", hinhThuc: "Bán thời gian / Linh hoạt" },
+    { id: "nv_12", ma: "NV12", hoTen: "Trịnh Minh Châu", chucVuId: "cv_9", hinhThuc: "Bán thời gian / Linh hoạt" }
+  ],
+  chamCong: {}
+};
 
-// Web KHÔNG tự lưu: mỗi lần mở là trống, muốn xem dữ liệu cũ thì mở file .json
-let chuaLuu = false;  // true khi có thay đổi chưa lưu ra file
-
-let dangSua = null;   // mã công nhân đang sửa
-let choXoa = null;    // nút xóa đã bấm lần 1
-let chonTam = {};     // công trình đã chọn nhưng chưa chấm công
+let state = JSON.parse(JSON.stringify(DU_LIEU_MAC_DINH));
+let chuaLuu = false;
 
 function lay(id) { return document.getElementById(id); }
-function baoLoi(chu) { lay('thongBao').textContent = chu; }
-function tien(so) { return Math.round(so).toLocaleString('vi-VN') + ' đ'; }
-function soCong(so) { return so.toLocaleString('vi-VN'); }
-function ngayViet(ngay) { return ngay.split('-').reverse().join('/'); }
-// Đổi ký tự đặc biệt để chữ nhập vào không bị hiểu là mã HTML
-function anToan(chu) {
-  return String(chu).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function anToan(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
-function tenCongNhan(id) {
-  const cn = duLieu.congNhan.find(x => x.id === id);
-  return cn ? cn.ten : '';
+function tronNghin(n) {
+  return Math.round((Number(n) || 0) / 1000) * 1000;
 }
-function nutXoa(loai, id) {
-  return `<button data-xoa="${loai}:${id}">${choXoa === loai + ':' + id ? 'Bấm lần nữa' : 'Xóa'}</button>`;
+function vnd(n) {
+  return tronNghin(n).toLocaleString("vi-VN") + " đ";
+}
+function soFmt(n) {
+  const num = Number(n) || 0;
+  return Number.isInteger(num) ? num.toLocaleString("vi-VN") : num.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+}
+function baoLoi(msg, ok = false) {
+  const el = lay("thongBao");
+  el.textContent = msg || "";
+  el.classList.toggle("ok", Boolean(ok && msg));
+}
+function danhDauThayDoi(msg = "", ok = false) {
+  chuaLuu = true;
+  const badge = lay("trangThaiLuu");
+  badge.textContent = "Có thay đổi chưa lưu";
+  badge.className = "trang-thai-luu canh-bao";
+  baoLoi(msg, ok);
+  veTatCa();
 }
 
-// Trả về tất cả lần chấm công trong 1 tháng (dạng 2026-11)
-function chamCongThang(thang) {
-  const ketQua = [];
-  for (const ngay in duLieu.chamCong) {
-    if (!thang || !ngay.startsWith(thang)) continue;
-    for (const id in duLieu.chamCong[ngay]) ketQua.push({ id: id, ...duLieu.chamCong[ngay][id] });
+function layChucVu(id) {
+  return state.chucVu.find(c => c.id === id) || state.chucVu[0];
+}
+function layHeSo(hinhThuc) {
+  return Number(state.heSoHinhThuc[hinhThuc] ?? 1);
+}
+
+// Tính lương theo chức vụ + thời gian làm việc của từng nhân viên
+function tinhLuongNhanVien(nv) {
+  const cv = layChucVu(nv.chucVuId);
+  const heSo = layHeSo(nv.hinhThuc);
+  const luongCoBan = (cv ? cv.luongCoBan : 0) * heSo;
+  const phuCap = (cv ? cv.phuCap : 0) * heSo;
+  const thuong = (cv ? cv.thuong : 0) * heSo;
+  const bhxh = luongCoBan * (Number(state.tyLeBHXH) || 0);
+  const thuNhapChuan = luongCoBan + phuCap;
+  const thucNhanChuan = luongCoBan + phuCap + thuong - bhxh;
+  const ngayChuan = 26;
+  const luongNgay = Math.round((thuNhapChuan / ngayChuan) / 1000) * 1000;
+  return {
+    cv,
+    heSo,
+    luongCoBan,
+    phuCap,
+    thuong,
+    bhxh,
+    thuNhapChuan,
+    thucNhanChuan,
+    luongNgay
+  };
+}
+
+function tinhTienTheoCong(thuNhapChuan, luongNgay, cong) {
+  const c = Number(cong) || 0;
+  if (Math.abs(c - 26) < 0.001) return thuNhapChuan;
+  return Math.round((c * luongNgay) / 1000) * 1000;
+}
+
+function tongCongThang(nvId, thang) {
+  if (!thang) return 0;
+  let tong = 0;
+  for (const ngay in state.chamCong) {
+    if (!ngay.startsWith(thang)) continue;
+    const val = state.chamCong[ngay]?.[nvId];
+    if (typeof val === "number") tong += val;
   }
-  return ketQua;
+  return tong;
 }
 
-// Chuyển giữa các tab
-function moTab(ma) {
-  document.querySelectorAll('section').forEach(s => s.classList.toggle('hien', s.id === ma));
-  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('chon', b.dataset.tab === ma));
-  choXoa = null;
-  baoLoi('');
-  veBang();
-}
-document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => moTab(b.dataset.tab));
-
-// Danh sách công nhân khớp với ô tìm kiếm
-function locCongNhan() {
-  const tim = lay('tim').value.trim().toLowerCase();
-  return duLieu.congNhan.filter(cn => (cn.ten + ' ' + cn.nghe).toLowerCase().includes(tim));
+function veTatCa() {
+  veTabNhanVien();
+  veTabChamCong();
+  veTabChucVu();
 }
 
-// Tiền công, tiền đã ứng và còn lại của 1 công nhân trong tháng
-function tinhLuong(id, thang) {
-  let tongCong = 0, tienCong = 0, daUng = 0;
-  chamCongThang(thang).filter(x => x.id === id).forEach(x => {
-    tongCong += x.cong;
-    tienCong += x.cong * x.luong;
+function veTabNhanVien() {
+  // Select chức vụ khi thêm nhân viên
+  const selCV = lay("chucVuNV");
+  const curCV = selCV.value;
+  selCV.innerHTML = state.chucVu.map(c => `<option value="${anToan(c.id)}">${anToan(c.ten)} (${anToan(c.boPhan)})</option>`).join("");
+  if (state.chucVu.some(c => c.id === curCV)) selCV.value = curCV;
+
+  const tim = (lay("timNV").value || "").trim().toLowerCase();
+  const bpLoc = lay("locBoPhanNV").value || "";
+  const thang = lay("thangCham").value || new Date().toLocaleDateString("en-CA").slice(0, 7);
+
+  const danhSachLoc = state.nhanVien.filter(nv => {
+    const cv = layChucVu(nv.chucVuId);
+    const matchBP = !bpLoc || (cv && cv.boPhan === bpLoc);
+    const matchTim = !tim || `${nv.ma} ${nv.hoTen} ${cv ? cv.ten : ""} ${cv ? cv.boPhan : ""} ${nv.hinhThuc}`.toLowerCase().includes(tim);
+    return matchBP && matchTim;
   });
-  duLieu.tamUng.filter(x => x.id === id && thang && x.ngay.startsWith(thang)).forEach(x => daUng += x.tien);
-  return { tongCong, tienCong, daUng, conLai: tienCong - daUng };
-}
 
-function veBang() {
-  const ngay = lay('ngay').value, thang = lay('thang').value;
-  const chamNgay = duLieu.chamCong[ngay] || {};
+  // KPI tổng quan nhân viên
+  let tongCB = 0, tongPC = 0, tongGop = 0, tongTheoCong = 0;
+  state.nhanVien.forEach(nv => {
+    const t = tinhLuongNhanVien(nv);
+    const congTh = tongCongThang(nv.id, thang);
+    tongCB += t.luongCoBan;
+    tongPC += t.phuCap;
+    tongGop += t.thuNhapChuan;
+    tongTheoCong += tinhTienTheoCong(t.thuNhapChuan, t.luongNgay, congTh);
+  });
+  const soNV = state.nhanVien.length;
+  const binhQuan = soNV ? tongGop / soNV : 0;
 
-  lay('bangCT').innerHTML = duLieu.congTrinh.map(ct =>
-    `<tr><td>${anToan(ct.ten)}</td><td>${nutXoa('ct', ct.id)}</td></tr>`).join('') || '<tr><td>Chưa có công trình.</td></tr>';
+  lay("kpiNhanVien").innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">Tổng nhân sự</div><div class="kpi-value">${soNV} người</div></div>
+    <div class="kpi-card"><div class="kpi-label">Tổng lương cơ bản / tháng</div><div class="kpi-value">${vnd(tongCB)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Tổng phụ cấp / tháng</div><div class="kpi-value">${vnd(tongPC)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Tổng quỹ lương chuẩn / tháng</div><div class="kpi-value">${vnd(tongGop)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Lương bình quân / người</div><div class="kpi-value">${vnd(binhQuan)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Lương theo ngày công (${thang})</div><div class="kpi-value">${vnd(tongTheoCong)}</div></div>
+  `;
 
-  lay('bangCN').innerHTML = duLieu.congNhan.map(cn =>
-    `<tr><td>${anToan(cn.ten)}</td><td>${anToan(cn.nghe)}</td><td>${tien(cn.luong)}</td><td><button data-sua="${cn.id}">Sửa</button> ${nutXoa('cn', cn.id)}</td></tr>`
-  ).join('') || '<tr><td colspan="4">Chưa có công nhân.</td></tr>';
+  const hinhThucOptions = ["Toàn thời gian", "Thời vụ / Hợp đồng", "Bán thời gian / Linh hoạt"];
+  lay("bangNhanVien").innerHTML = danhSachLoc.map(nv => {
+    const t = tinhLuongNhanVien(nv);
+    const congTh = tongCongThang(nv.id, thang);
+    const tienCongTh = tinhTienTheoCong(t.thuNhapChuan, t.luongNgay, congTh);
+    const cvOpts = state.chucVu.map(c =>
+      `<option value="${anToan(c.id)}" ${c.id === nv.chucVuId ? "selected" : ""}>${anToan(c.ten)}</option>`
+    ).join("");
+    const htOpts = hinhThucOptions.map(ht => {
+      const pct = Math.round(layHeSo(ht) * 100);
+      return `<option value="${anToan(ht)}" ${ht === nv.hinhThuc ? "selected" : ""}>${anToan(ht)} (${pct}%)</option>`;
+    }).join("");
 
-  const ctDangChon = lay('ctNhanh').value || (duLieu.congTrinh.length === 1 ? duLieu.congTrinh[0].id : '');
-  lay('ctNhanh').innerHTML = '<option value="">— chọn công trình —</option>' + duLieu.congTrinh.map(ct =>
-    `<option value="${ct.id}">${anToan(ct.ten)}</option>`).join('');
-  lay('ctNhanh').value = duLieu.congTrinh.some(ct => ct.id === ctDangChon) ? ctDangChon : '';
-
-  document.querySelectorAll('.thangIn').forEach(x => x.textContent = thang ? thang.slice(5) + '/' + thang.slice(0, 4) : '');
-
-  lay('bangCham').innerHTML = locCongNhan().map(cn => {
-    const banGhi = chamNgay[cn.id];
-    const cong = banGhi ? banGhi.cong : 0;
-    // Mặc định chọn công trình đầu tiên nếu chỉ có 1 công trình
-    const maCT = banGhi ? banGhi.ct : (chonTam[cn.id] || (duLieu.congTrinh.length === 1 ? duLieu.congTrinh[0].id : ''));
-    const dsCT = '<option value="">— chọn —</option>' + duLieu.congTrinh.map(ct =>
-      `<option value="${ct.id}" ${ct.id === maCT ? 'selected' : ''}>${anToan(ct.ten)}</option>`).join('');
-    const dsCong = [[0, 'Nghỉ'], [0.5, 'Nửa công'], [1, '1 công'], [1.5, '1,5 công (tăng ca)']].map(([giaTri, ten]) =>
-      `<option value="${giaTri}" ${giaTri === cong ? 'selected' : ''}>${ten}</option>`).join('');
     return `<tr>
-      <td>${anToan(cn.ten)}</td><td>${anToan(cn.nghe)}</td>
-      <td><select data-ct="${cn.id}" aria-label="Công trình">${dsCT}</select></td>
-      <td><select data-cham="${cn.id}" aria-label="Chấm công" ${ngay ? '' : 'disabled'}>${dsCong}</select></td>
+      <td>${anToan(nv.ma)}</td>
+      <td><input class="ten-nho" data-nv-ten="${anToan(nv.id)}" value="${anToan(nv.hoTen)}" aria-label="Họ tên"></td>
+      <td><select data-nv-cv="${anToan(nv.id)}" aria-label="Chức vụ">${cvOpts}</select></td>
+      <td>${anToan(t.cv ? t.cv.boPhan : "")}</td>
+      <td><select data-nv-ht="${anToan(nv.id)}" aria-label="Hình thức làm việc">${htOpts}</select></td>
+      <td class="so">${vnd(t.luongCoBan)}</td>
+      <td class="so">${vnd(t.phuCap)}</td>
+      <td class="so">${vnd(t.thuong)}</td>
+      <td class="so"><b>${vnd(t.thuNhapChuan)}</b></td>
+      <td class="so"><b>${vnd(tienCongTh)}</b> <span class="goi-y">(${soFmt(congTh)}c)</span></td>
+      <td class="giua"><button type="button" data-xoa-nv="${anToan(nv.id)}">Xóa</button></td>
     </tr>`;
-  }).join('') || '<tr><td colspan="4">Không có công nhân.</td></tr>';
+  }).join("") || `<tr><td colspan="11">Không tìm thấy nhân viên phù hợp.</td></tr>`;
 
-  const dangChon = lay('nguoiUng').value;
-  lay('nguoiUng').innerHTML = '<option value="">— chọn công nhân —</option>' + duLieu.congNhan.map(cn =>
-    `<option value="${cn.id}">${anToan(cn.ten)}</option>`).join('');
-  lay('nguoiUng').value = duLieu.congNhan.some(cn => cn.id === dangChon) ? dangChon : '';
+  // Bảng phân bổ theo 4 bộ phận
+  const boPhans = ["Điều hành & Quản lý", "Kinh doanh & Marketing", "Vận hành & Kỹ thuật", "Hành chính - Kế toán"];
+  const statsBP = boPhans.map(bp => {
+    const ds = state.nhanVien.filter(nv => layChucVu(nv.chucVuId)?.boPhan === bp);
+    let sl = 0, cb = 0, pc = 0, cp = 0;
+    ds.forEach(nv => {
+      const t = tinhLuongNhanVien(nv);
+      sl += 1;
+      cb += t.luongCoBan;
+      pc += t.phuCap;
+      cp += t.thuNhapChuan;
+    });
+    return { bp, sl, cb, pc, cp };
+  });
+  const tongSLBP = statsBP.reduce((a, b) => a + b.sl, 0);
+  const tongCPBP = statsBP.reduce((a, b) => a + b.cp, 0);
 
-  lay('bangUng').innerHTML = duLieu.tamUng.filter(x => thang && x.ngay.startsWith(thang)).map(x =>
-    `<tr><td>${ngayViet(x.ngay)}</td><td>${anToan(tenCongNhan(x.id))}</td><td>${tien(x.tien)}</td><td>${anToan(x.ghiChu || '')}</td><td>${nutXoa('ung', x.ma)}</td></tr>`
-  ).join('') || '<tr><td colspan="5">Chưa có tạm ứng trong tháng đang xem (đổi tháng ở tab Tổng hợp tháng).</td></tr>';
-
-  let tongConLai = 0;
-  lay('bangLuong').innerHTML = duLieu.congNhan.map(cn => {
-    const kq = tinhLuong(cn.id, thang);
-    tongConLai += kq.conLai;
-    return `<tr><td>${anToan(cn.ten)}</td><td>${soCong(kq.tongCong)}</td><td>${tien(kq.tienCong)}</td><td>${tien(kq.daUng)}</td><td>${tien(kq.conLai)}</td><td class="chiIn"></td></tr>`;
-  }).join('');
-  lay('tongLuong').textContent = 'Tổng còn phải trả: ' + tien(tongConLai);
-
-  const cacLan = chamCongThang(thang);
-  const nhom = duLieu.congTrinh.concat({ id: '', ten: 'Chưa ghi công trình' });
-  lay('bangChiPhi').innerHTML = nhom.map(ct => {
-    const cuaCT = cacLan.filter(x => (x.ct || '') === ct.id);
-    if (ct.id === '' && cuaCT.length === 0) return '';
-    const cong = cuaCT.reduce((tong, x) => tong + x.cong, 0);
-    const chiPhi = cuaCT.reduce((tong, x) => tong + x.cong * x.luong, 0);
-    return `<tr><td>${anToan(ct.ten)}</td><td>${soCong(cong)}</td><td>${tien(chiPhi)}</td></tr>`;
-  }).join('');
-
-  veBangThang(thang);
+  lay("bangBoPhan").innerHTML = statsBP.map(s => {
+    const tyTrongSL = tongSLBP ? (s.sl / tongSLBP) * 100 : 0;
+    const tyTrongCP = tongCPBP ? (s.cp / tongCPBP) * 100 : 0;
+    return `<tr>
+      <td><b>${anToan(s.bp)}</b></td>
+      <td class="giua">${s.sl}</td>
+      <td class="so"><span class="thanh-ty-trong"><i style="width:${tyTrongSL.toFixed(1)}%"></i></span>${tyTrongSL.toFixed(1)}%</td>
+      <td class="so">${vnd(s.cb)}</td>
+      <td class="so">${vnd(s.pc)}</td>
+      <td class="so"><b>${vnd(s.cp)}</b></td>
+      <td class="so"><span class="thanh-ty-trong"><i style="width:${tyTrongCP.toFixed(1)}%"></i></span>${tyTrongCP.toFixed(1)}%</td>
+    </tr>`;
+  }).join("") + `<tr class="tong-hang">
+    <td>Tổng cộng</td>
+    <td class="giua">${tongSLBP}</td>
+    <td class="so">100,0%</td>
+    <td class="so">${vnd(statsBP.reduce((a, b) => a + b.cb, 0))}</td>
+    <td class="so">${vnd(statsBP.reduce((a, b) => a + b.pc, 0))}</td>
+    <td class="so">${vnd(tongCPBP)}</td>
+    <td class="so">100,0%</td>
+  </tr>`;
 }
 
-// Mỗi công nhân 1 dòng, mỗi ngày trong tháng 1 cột
-function veBangThang(thang) {
-  if (!thang) { lay('bangThang').innerHTML = ''; return; }
-  const [nam, so] = thang.split('-').map(Number);
-  const soNgay = new Date(nam, so, 0).getDate();   // ngày cuối cùng của tháng
-  const cacNgay = [];
-  for (let i = 1; i <= soNgay; i++) cacNgay.push(thang + '-' + String(i).padStart(2, '0'));
+function veTabChamCong() {
+  const ngay = lay("ngayCham").value;
+  const thang = lay("thangCham").value || (ngay ? ngay.slice(0, 7) : "");
+  const tim = (lay("timCham").value || "").trim().toLowerCase();
+  const chamNgay = state.chamCong[ngay] || {};
 
-  const dau = '<tr><th>Họ tên</th>' + cacNgay.map((ngay, i) => `<th>${i + 1}</th>`).join('') + '<th>Tổng công</th></tr>';
-  const than = duLieu.congNhan.map(cn => {
-    const cacO = cacNgay.map(ngay => {
-      const banGhi = (duLieu.chamCong[ngay] || {})[cn.id];
-      return `<td>${banGhi ? soCong(banGhi.cong) : ''}</td>`;
-    }).join('');
-    return `<tr><td>${anToan(cn.ten)}</td>${cacO}<td><b>${soCong(tinhLuong(cn.id, thang).tongCong)}</b></td></tr>`;
-  }).join('');
-  // Dòng cuối: tổng công của cả đội theo từng ngày
-  const cuoi = '<tr><td><b>Cả đội</b></td>' + cacNgay.map(ngay => {
-    const tong = Object.values(duLieu.chamCong[ngay] || {}).reduce((t, x) => t + x.cong, 0);
-    return `<td>${tong ? soCong(tong) : ''}</td>`;
-  }).join('') + `<td><b>${soCong(chamCongThang(thang).reduce((t, x) => t + x.cong, 0))}</b></td></tr>`;
-  lay('bangThang').innerHTML = dau + than + cuoi;
+  const ds = state.nhanVien.filter(nv => {
+    const cv = layChucVu(nv.chucVuId);
+    return !tim || `${nv.ma} ${nv.hoTen} ${cv ? cv.ten : ""} ${nv.hinhThuc}`.toLowerCase().includes(tim);
+  });
+
+  let tongCongNgay = 0, tongTienNgay = 0, tongCongThangAll = 0, tongTienThangAll = 0;
+  state.nhanVien.forEach(nv => {
+    const t = tinhLuongNhanVien(nv);
+    const cNgay = Number(chamNgay[nv.id] || 0);
+    const cThang = tongCongThang(nv.id, thang);
+    tongCongNgay += cNgay;
+    tongTienNgay += cNgay * t.luongNgay;
+    tongCongThangAll += cThang;
+    tongTienThangAll += tinhTienTheoCong(t.thuNhapChuan, t.luongNgay, cThang);
+  });
+
+  lay("kpiChamCong").innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">Tổng công ngày (${ngay || "—"})</div><div class="kpi-value">${soFmt(tongCongNgay)} công</div></div>
+    <div class="kpi-card"><div class="kpi-label">Tổng tiền công ngày</div><div class="kpi-value">${vnd(tongTienNgay)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Tổng công tháng (${thang || "—"})</div><div class="kpi-value">${soFmt(tongCongThangAll)} công</div></div>
+    <div class="kpi-card"><div class="kpi-label">Tổng tiền công tháng</div><div class="kpi-value">${vnd(tongTienThangAll)}</div></div>
+  `;
+
+  const mucCong = [
+    [0, "Nghỉ (0)"],
+    [0.5, "Nửa công (0,5)"],
+    [1, "1 công (1,0)"],
+    [1.5, "Tăng ca (1,5)"]
+  ];
+
+  lay("bangChamCong").innerHTML = ds.map(nv => {
+    const t = tinhLuongNhanVien(nv);
+    const congNgay = Number(chamNgay[nv.id] || 0);
+    const tienNgay = congNgay * t.luongNgay;
+    const congThang = tongCongThang(nv.id, thang);
+    const tienThang = tinhTienTheoCong(t.thuNhapChuan, t.luongNgay, congThang);
+
+    const opts = mucCong.map(([val, label]) =>
+      `<option value="${val}" ${Math.abs(congNgay - val) < 0.001 ? "selected" : ""}>${label}</option>`
+    ).join("");
+
+    return `<tr>
+      <td><b>${anToan(nv.hoTen)}</b> <span class="goi-y">(${anToan(nv.ma)})</span></td>
+      <td>${anToan(t.cv ? t.cv.ten : "")}</td>
+      <td>${anToan(nv.hinhThuc)} (${Math.round(t.heSo * 100)}%)</td>
+      <td class="so">${vnd(t.thuNhapChuan)}</td>
+      <td class="so"><b>${vnd(t.luongNgay)}</b></td>
+      <td class="giua"><select data-cham-nv="${anToan(nv.id)}" ${ngay ? "" : "disabled"} aria-label="Mức chấm công">${opts}</select></td>
+      <td class="so"><b>${vnd(tienNgay)}</b></td>
+      <td class="so">${soFmt(congThang)}</td>
+      <td class="so"><b>${vnd(tienThang)}</b></td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="9">Không có nhân viên nào.</td></tr>`;
 }
 
-function xongViec() { baoLoi(''); chuaLuu = true; veBang(); }
+function veTabChucVu() {
+  lay("heSoToanTG").value = Math.round((state.heSoHinhThuc["Toàn thời gian"] ?? 1) * 100);
+  lay("heSoThoiVu").value = Math.round((state.heSoHinhThuc["Thời vụ / Hợp đồng"] ?? 0.8) * 100);
+  lay("heSoBanTG").value = Math.round((state.heSoHinhThuc["Bán thời gian / Linh hoạt"] ?? 0.6) * 100);
+  lay("tyLeBHXH").value = ((Number(state.tyLeBHXH) || 0) * 100).toFixed(1);
 
-// Nhắc người dùng nếu đóng hoặc tải lại trang khi chưa lưu
-window.addEventListener('beforeunload', e => {
+  lay("bangChucVu").innerHTML = state.chucVu.map(cv => {
+    const luongChuan = cv.luongCoBan + cv.phuCap;
+    return `<tr>
+      <td><b>${anToan(cv.ten)}</b></td>
+      <td>${anToan(cv.boPhan)}</td>
+      <td class="so"><input class="so-nho" type="number" min="0" step="100000" data-cv-cb="${anToan(cv.id)}" value="${cv.luongCoBan}"></td>
+      <td class="so"><input class="so-nho" type="number" min="0" step="50000" data-cv-pc="${anToan(cv.id)}" value="${cv.phuCap}"></td>
+      <td class="so"><b>${vnd(luongChuan)}</b></td>
+      <td>${anToan(cv.trachNhiem)}</td>
+    </tr>`;
+  }).join("");
+
+  const bhxhRate = Number(state.tyLeBHXH) || 0;
+  lay("bangMoPhong").innerHTML = state.chucVu.map(cv => {
+    const khauTru = cv.luongCoBan * bhxhRate;
+    const thucNhan = cv.luongCoBan + cv.phuCap + cv.thuong - khauTru;
+    return `<tr>
+      <td><b>${anToan(cv.ten)}</b></td>
+      <td class="so">${vnd(cv.luongCoBan)}</td>
+      <td class="so">${vnd(cv.phuCap)}</td>
+      <td class="so"><input class="so-nho" type="number" min="0" step="100000" data-cv-thuong="${anToan(cv.id)}" value="${cv.thuong}"></td>
+      <td class="so">${vnd(khauTru)}</td>
+      <td class="so"><b>${vnd(thucNhan)}</b></td>
+      <td>${anToan(cv.ghiChu)}</td>
+    </tr>`;
+  }).join("");
+}
+
+// Chuyển tab
+document.querySelectorAll("[data-tab]").forEach(btn => {
+  btn.onclick = () => {
+    const target = btn.dataset.tab;
+    document.querySelectorAll("section").forEach(s => s.classList.toggle("hien", s.id === target));
+    document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("chon", b.dataset.tab === target));
+    baoLoi("");
+    veTatCa();
+  };
+});
+
+// Thêm nhân viên mới
+lay("themNV").onclick = () => {
+  const hoTen = lay("tenNV").value.trim();
+  const chucVuId = lay("chucVuNV").value;
+  const hinhThuc = lay("hinhThucNV").value;
+  if (!hoTen) return baoLoi("Vui lòng nhập họ tên nhân viên.");
+  const nextNum = state.nhanVien.length + 1;
+  const ma = "NV" + String(nextNum).padStart(2, "0") + (state.nhanVien.some(x => x.ma === "NV" + String(nextNum).padStart(2, "0")) ? "_" + Math.random().toString(36).slice(2, 4).toUpperCase() : "");
+  state.nhanVien.push({
+    id: "nv_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+    ma,
+    hoTen,
+    chucVuId,
+    hinhThuc
+  });
+  lay("tenNV").value = "";
+  danhDauThayDoi("Đã thêm nhân viên " + hoTen + ".", true);
+};
+
+// Lọc & tìm kiếm
+lay("timNV").oninput = veTabNhanVien;
+lay("locBoPhanNV").onchange = veTabNhanVien;
+lay("timCham").oninput = veTabChamCong;
+lay("ngayCham").onchange = veTabChamCong;
+lay("thangCham").onchange = veTatCa;
+
+
+// Đổi hệ số % thời gian làm việc hoặc tỷ lệ BHXH
+function capNhatHeSo() {
+  state.heSoHinhThuc["Toàn thời gian"] = Math.max(0.1, (Number(lay("heSoToanTG").value) || 100) / 100);
+  state.heSoHinhThuc["Thời vụ / Hợp đồng"] = Math.max(0.1, (Number(lay("heSoThoiVu").value) || 80) / 100);
+  state.heSoHinhThuc["Bán thời gian / Linh hoạt"] = Math.max(0.1, (Number(lay("heSoBanTG").value) || 60) / 100);
+  state.tyLeBHXH = Math.max(0, (Number(lay("tyLeBHXH").value) || 0) / 100);
+  danhDauThayDoi("Đã cập nhật hệ số thời gian làm việc & tỷ lệ BHXH; lương các nhân viên đã tự động tính lại.", true);
+}
+lay("heSoToanTG").onchange = capNhatHeSo;
+lay("heSoThoiVu").onchange = capNhatHeSo;
+lay("heSoBanTG").onchange = capNhatHeSo;
+lay("tyLeBHXH").onchange = capNhatHeSo;
+
+// Thay đổi trực tiếp trên bảng nhân viên, chấm công và bảng chức vụ
+document.addEventListener("change", e => {
+  const el = e.target;
+  if (el.dataset.nvTen) {
+    const nv = state.nhanVien.find(x => x.id === el.dataset.nvTen);
+    if (nv && el.value.trim()) {
+      nv.hoTen = el.value.trim();
+      danhDauThayDoi("Đã cập nhật họ tên nhân viên.", true);
+    }
+  } else if (el.dataset.nvCv) {
+    const nv = state.nhanVien.find(x => x.id === el.dataset.nvCv);
+    if (nv) {
+      nv.chucVuId = el.value;
+      const cv = layChucVu(nv.chucVuId);
+      danhDauThayDoi(`Đã đổi chức vụ của ${nv.hoTen} sang "${cv.ten}" — lương đã cập nhật tương ứng.`, true);
+    }
+  } else if (el.dataset.nvHt) {
+    const nv = state.nhanVien.find(x => x.id === el.dataset.nvHt);
+    if (nv) {
+      nv.hinhThuc = el.value;
+      danhDauThayDoi(`Đã đổi thời gian làm việc của ${nv.hoTen} sang "${nv.hinhThuc}" (${Math.round(layHeSo(nv.hinhThuc) * 100)}%) — lương đã cập nhật tương ứng.`, true);
+    }
+  } else if (el.dataset.chamNv) {
+    const ngay = lay("ngayCham").value;
+    if (!ngay) return baoLoi("Hãy chọn ngày chấm công.");
+    if (!state.chamCong[ngay]) state.chamCong[ngay] = {};
+    const congVal = Number(el.value) || 0;
+    if (congVal === 0) delete state.chamCong[ngay][el.dataset.chamNv];
+    else state.chamCong[ngay][el.dataset.chamNv] = congVal;
+    danhDauThayDoi();
+  } else if (el.dataset.cvSl || el.dataset.cvCb || el.dataset.cvPc || el.dataset.cvThuong) {
+    const id = el.dataset.cvSl || el.dataset.cvCb || el.dataset.cvPc || el.dataset.cvThuong;
+    const cv = state.chucVu.find(x => x.id === id);
+    if (!cv) return;
+    if (el.dataset.cvSl) cv.slMau = Math.max(0, Number(el.value) || 0);
+    if (el.dataset.cvCb) cv.luongCoBan = Math.max(0, Number(el.value) || 0);
+    if (el.dataset.cvPc) cv.phuCap = Math.max(0, Number(el.value) || 0);
+    if (el.dataset.cvThuong) cv.thuong = Math.max(0, Number(el.value) || 0);
+    danhDauThayDoi("Đã cập nhật mức chuẩn chức vụ — lương nhân viên liên quan đã tự động thay đổi.", true);
+  }
+});
+
+// Xóa nhân viên
+document.addEventListener("click", e => {
+  const nvId = e.target.dataset.xoaNv;
+  if (!nvId) return;
+  const nv = state.nhanVien.find(x => x.id === nvId);
+  state.nhanVien = state.nhanVien.filter(x => x.id !== nvId);
+  for (const ngay in state.chamCong) {
+    if (state.chamCong[ngay]) delete state.chamCong[ngay][nvId];
+  }
+  danhDauThayDoi("Đã xóa nhân viên " + (nv ? nv.hoTen : "") + ".", true);
+});
+
+// Chấm nhanh 1 công cho tất cả
+lay("chamTatCa1Cong").onclick = () => {
+  const ngay = lay("ngayCham").value;
+  if (!ngay) return baoLoi("Vui lòng chọn ngày chấm công.");
+  if (!state.chamCong[ngay]) state.chamCong[ngay] = {};
+  state.nhanVien.forEach(nv => {
+    state.chamCong[ngay][nv.id] = 1;
+  });
+  danhDauThayDoi("Đã chấm 1 công cho tất cả " + state.nhanVien.length + " nhân viên ngày " + ngay + ".", true);
+};
+
+// Chép công ngày gần nhất
+lay("chepNgayGanNhat").onclick = () => {
+  const ngay = lay("ngayCham").value;
+  if (!ngay) return baoLoi("Vui lòng chọn ngày chấm công.");
+  const cacNgayCu = Object.keys(state.chamCong)
+    .filter(d => d < ngay && Object.keys(state.chamCong[d] || {}).length > 0)
+    .sort();
+  if (!cacNgayCu.length) return baoLoi("Không có dữ liệu chấm công ngày nào trước ngày " + ngay + ".");
+  const ngayNguon = cacNgayCu[cacNgayCu.length - 1];
+  state.chamCong[ngay] = Object.assign({}, state.chamCong[ngayNguon]);
+  danhDauThayDoi("Đã chép công từ ngày " + ngayNguon + " sang ngày " + ngay + ".", true);
+};
+
+// Xóa chấm công ngày đang chọn
+lay("xoaChamNgay").onclick = () => {
+  const ngay = lay("ngayCham").value;
+  if (!ngay || !state.chamCong[ngay]) return baoLoi("Ngày này chưa có dữ liệu chấm công.");
+  delete state.chamCong[ngay];
+  danhDauThayDoi("Đã xóa chấm công ngày " + ngay + ".", true);
+};
+
+// --- XUẤT FILE EXCEL (.xlsx) ---
+lay("xuatExcelXlsx").onclick = () => {
+  if (typeof XLSX === "undefined") return baoLoi("Không tải được thư viện xuất Excel.");
+  const wb = XLSX.utils.book_new();
+  const thang = lay("thangCham").value || new Date().toLocaleDateString("en-CA").slice(0, 7);
+  const [namStr, thangStr] = thang.split("-");
+  const thangHienThi = (thangStr && namStr) ? `Tháng ${thangStr}/${namStr}` : thang;
+  const ngayChuan = 26;
+
+  // Sheet 1: Phiếu lương dự tính từng nhân viên (giống mẫu phiếu lương dự tính tháng)
+  const aoaPhieuLuong = [
+    ["PHIẾU LƯƠNG DỰ TÍNH & TỔNG HỢP THU NHẬP THÁNG", "", "", "", "", "", "", "", "", "", ""],
+    [`Kỳ lương: ${thangHienThi} (Chuẩn ${ngayChuan} ngày công/tháng) — Số liệu tạm tính theo chấm công & quy chế lương`, "", "", "", "", "", "", "", "", "", ""],
+    [],
+    [
+      "Mã NV",
+      "Họ tên nhân viên",
+      "Chức vụ",
+      "Bộ phận",
+      "Hình thức làm việc",
+      "Số công (thực tế / chuẩn)",
+      "Lương cứng + Phụ cấp theo công",
+      "Thưởng / Hoa hồng dự kiến",
+      "Tổng thu nhập",
+      "Khấu trừ BHXH",
+      "Ước tính thực nhận",
+      "Ghi chú quy chế lương"
+    ]
+  ];
+
+  let tongLuongCongAll = 0;
+  let tongThuongAll = 0;
+  let tongThuNhapAll = 0;
+  let tongBHXHAll = 0;
+  let tongThucNhanAll = 0;
+
+  state.nhanVien.forEach(nv => {
+    const t = tinhLuongNhanVien(nv);
+    const congTh = tongCongThang(nv.id, thang);
+    const luongTheoCong = tinhTienTheoCong(t.thuNhapChuan, t.luongNgay, congTh);
+    const thuongDuTinh = congTh > 0 ? tronNghin(t.thuong) : 0;
+    const tongThuNhap = luongTheoCong + thuongDuTinh;
+    const khauTruBHXH = congTh > 0 ? tronNghin(t.bhxh) : 0;
+    const uocTinhThucNhan = Math.max(0, tongThuNhap - khauTruBHXH);
+
+    tongLuongCongAll += luongTheoCong;
+    tongThuongAll += thuongDuTinh;
+    tongThuNhapAll += tongThuNhap;
+    tongBHXHAll += khauTruBHXH;
+    tongThucNhanAll += uocTinhThucNhan;
+
+    aoaPhieuLuong.push([
+      nv.ma,
+      nv.hoTen,
+      t.cv?.ten || "",
+      t.cv?.boPhan || "",
+      `${nv.hinhThuc} (${Math.round(t.heSo * 100)}%)`,
+      `${soFmt(congTh)}/${ngayChuan} công`,
+      luongTheoCong,
+      thuongDuTinh,
+      tongThuNhap,
+      khauTruBHXH,
+      uocTinhThucNhan,
+      t.cv?.ghiChu || ""
+    ]);
+  });
+
+  aoaPhieuLuong.push([
+    "TỔNG",
+    `Tổng cộng (${state.nhanVien.length} nhân sự)`,
+    "",
+    "",
+    "",
+    "",
+    tongLuongCongAll,
+    tongThuongAll,
+    tongThuNhapAll,
+    tongBHXHAll,
+    tongThucNhanAll,
+    "Số dự tính theo chấm công thực tế — Phiếu lương chính thức do Kế toán xác nhận"
+  ]);
+
+  // Thêm khối Phiếu lương chi tiết từng nhân viên bên dưới (bố cục dọc từng mục giống mẫu)
+  aoaPhieuLuong.push([]);
+  aoaPhieuLuong.push(["CHI TIẾT PHIẾU LƯƠNG DỰ TÍNH TỪNG NHÂN VIÊN", "", "", ""]);
+  state.nhanVien.forEach(nv => {
+    const t = tinhLuongNhanVien(nv);
+    const congTh = tongCongThang(nv.id, thang);
+    const luongTheoCong = tinhTienTheoCong(t.thuNhapChuan, t.luongNgay, congTh);
+    const thuongDuTinh = congTh > 0 ? tronNghin(t.thuong) : 0;
+    const tongThuNhap = luongTheoCong + thuongDuTinh;
+    const khauTruBHXH = congTh > 0 ? tronNghin(t.bhxh) : 0;
+    const uocTinhThucNhan = Math.max(0, tongThuNhap - khauTruBHXH);
+
+    aoaPhieuLuong.push([]);
+    aoaPhieuLuong.push([`${nv.hoTen} (${nv.ma}) · ${t.cv?.ten || ""} · ${t.cv?.boPhan || ""} · ${thangHienThi}`, "", "", ""]);
+    aoaPhieuLuong.push(["Khoản mục", "Diễn giải tính toán", "Số tiền (VNĐ)", ""]);
+    aoaPhieuLuong.push(["Lương cứng & phụ cấp", `× ${soFmt(congTh)}/${ngayChuan} công (${t.luongNgay.toLocaleString("vi-VN")} đ/công)`, luongTheoCong, ""]);
+    aoaPhieuLuong.push(["Thưởng / Hoa hồng dự kiến", t.cv?.ghiChu || "Theo hiệu quả công việc", thuongDuTinh, ""]);
+    aoaPhieuLuong.push(["Tổng thu nhập", "Lương theo công + Thưởng / Hoa hồng", tongThuNhap, ""]);
+    aoaPhieuLuong.push(["Khấu trừ BHXH", `Trích ${(Number(state.tyLeBHXH || 0) * 100).toFixed(1)}% trên lương cơ bản`, khauTruBHXH, ""]);
+    aoaPhieuLuong.push(["Ước tính thực nhận", "Tổng thu nhập - Khấu trừ BHXH (chưa trừ thuế TNCN)", uocTinhThucNhan, ""]);
+  });
+
+  const wsPhieu = XLSX.utils.aoa_to_sheet(aoaPhieuLuong);
+  wsPhieu["!cols"] = [
+    { wch: 24 }, { wch: 36 }, { wch: 26 }, { wch: 22 }, { wch: 24 },
+    { wch: 20 }, { wch: 22 }, { wch: 22 }, { wch: 20 }, { wch: 18 }, { wch: 22 }, { wch: 38 }
+  ];
+  XLSX.utils.book_append_sheet(wb, wsPhieu, "Phieu_Luong_Du_Tinh");
+
+  // Sheet 2: Bảng chấm công chi tiết theo ngày trong tháng
+  const cacNgayTrongThang = Object.keys(state.chamCong)
+    .filter(d => d.startsWith(thang) && Object.keys(state.chamCong[d] || {}).length > 0)
+    .sort();
+  const headerChamCong = ["Mã NV", "Họ tên nhân viên", "Chức vụ", "Lương 1 công", ...cacNgayTrongThang.map(d => d.slice(8, 10) + "/" + d.slice(5, 7)), "Tổng công", "Thành tiền công"];
+  const rowsChamCong = state.nhanVien.map(nv => {
+    const t = tinhLuongNhanVien(nv);
+    const congTh = tongCongThang(nv.id, thang);
+    const tienCongTh = tinhTienTheoCong(t.thuNhapChuan, t.luongNgay, congTh);
+    return [
+      nv.ma,
+      nv.hoTen,
+      t.cv?.ten || "",
+      t.luongNgay,
+      ...cacNgayTrongThang.map(d => Number(state.chamCong[d]?.[nv.id] || 0)),
+      congTh,
+      tienCongTh
+    ];
+  });
+  const wsCham = XLSX.utils.aoa_to_sheet([headerChamCong, ...rowsChamCong]);
+  XLSX.utils.book_append_sheet(wb, wsCham, "Bang_Cham_Cong");
+
+  // Sheet 3: Danh sách nhân viên & mức lương chuẩn
+  const sheetNV = [
+    ["Mã NV", "Họ tên nhân viên", "Chức vụ", "Bộ phận", "Hình thức làm việc", "Hệ số (%)", "Lương cơ bản", "Phụ cấp", "Thưởng dự kiến", "Lương tháng chuẩn", "Lương 1 công"],
+    ...state.nhanVien.map(nv => {
+      const t = tinhLuongNhanVien(nv);
+      return [nv.ma, nv.hoTen, t.cv?.ten || "", t.cv?.boPhan || "", nv.hinhThuc, Math.round(t.heSo * 100), t.luongCoBan, t.phuCap, t.thuong, t.thuNhapChuan, t.luongNgay];
+    })
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sheetNV), "Nhan_Vien_Va_Luong");
+
+  // Sheet 4: Bảng chức vụ chuẩn
+  const sheetCV = [
+    ["Chức vụ", "Bộ phận", "Lương cơ bản / người", "Phụ cấp / người", "Lương tháng chuẩn / người", "Thưởng dự kiến", "Trách nhiệm chính"],
+    ...state.chucVu.map(cv => [cv.ten, cv.boPhan, cv.luongCoBan, cv.phuCap, cv.luongCoBan + cv.phuCap, cv.thuong, cv.trachNhiem])
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sheetCV), "Danh_Sach_Chuc_Vu");
+
+  XLSX.writeFile(wb, `Phieu_Luong_Va_Cham_Cong_${thang}.xlsx`);
+  baoLoi(`Đã xuất file Excel (.xlsx) kèm phiếu lương dự tính ${thangHienThi}.`, true);
+};
+
+// --- LƯU / MỞ FILE .JSON ---
+lay("luuJson").onclick = () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "du-lieu-nhan-su-luong.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  chuaLuu = false;
+  lay("trangThaiLuu").textContent = "Đã lưu file (.json)";
+  lay("trangThaiLuu").className = "trang-thai-luu";
+  baoLoi("Đã tải file .json về máy.", true);
+};
+
+lay("moJson").onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const parsed = JSON.parse(await f.text());
+    if (!parsed || !Array.isArray(parsed.chucVu) || !Array.isArray(parsed.nhanVien)) {
+      return baoLoi("File .json không đúng định dạng.");
+    }
+    state = Object.assign({}, DU_LIEU_MAC_DINH, parsed);
+    chuaLuu = false;
+    lay("trangThaiLuu").textContent = "Đã mở file " + f.name;
+    lay("trangThaiLuu").className = "trang-thai-luu";
+    veTatCa();
+    baoLoi("Đã mở file " + f.name, true);
+  } catch (err) {
+    baoLoi("Không đọc được file .json này.");
+  }
+};
+
+lay("inBaoCao").onclick = () => window.print();
+
+// Cảnh báo khi thoát hoặc tải lại trang nếu có thay đổi chưa xuất file (web tuyệt đối không tự lưu)
+window.addEventListener("beforeunload", e => {
   if (!chuaLuu) return;
   e.preventDefault();
-  e.returnValue = '';
+  e.returnValue = "";
 });
 
-function xoaO() {
-  dangSua = null;
-  lay('ten').value = lay('nghe').value = lay('luong').value = '';
-  lay('them').textContent = 'Thêm';
-  lay('huy').hidden = true;
-}
-
-lay('themCT').onclick = () => {
-  const ten = lay('tenCT').value.trim();
-  if (!ten) return baoLoi('Hãy nhập tên công trình.');
-  duLieu.congTrinh.push({ id: 'ct' + Date.now(), ten: ten });
-  lay('tenCT').value = '';
-  xongViec();
-};
-
-// Nút Thêm dùng chung cho thêm mới và cập nhật
-lay('them').onclick = () => {
-  const ten = lay('ten').value.trim(), nghe = lay('nghe').value.trim(), luong = Number(lay('luong').value);
-  if (!ten || !(luong > 0)) return baoLoi('Hãy nhập họ tên và lương lớn hơn 0.');
-  if (dangSua) Object.assign(duLieu.congNhan.find(x => x.id === dangSua), { ten, nghe, luong });
-  else duLieu.congNhan.push({ id: 'cn' + Date.now(), ten, nghe, luong });
-  xoaO();
-  xongViec();
-};
-lay('huy').onclick = () => { xoaO(); baoLoi(''); };
-
-lay('themUng').onclick = () => {
-  const id = lay('nguoiUng').value, ngay = lay('ngayUng').value, soTien = Number(lay('tienUng').value);
-  if (!id || !ngay || !(soTien > 0)) return baoLoi('Hãy chọn công nhân, ngày và số tiền lớn hơn 0.');
-  duLieu.tamUng.push({ ma: 'u' + Date.now(), id: id, ngay: ngay, tien: soTien, ghiChu: lay('ghiChu').value.trim() });
-  lay('tienUng').value = lay('ghiChu').value = '';
-  lay('thang').value = ngay.slice(0, 7);   // chuyển sang tháng vừa ghi để thấy kết quả
-  xongViec();
-};
-
-lay('tim').oninput = veBang;
-
-// Chấm công, chọn công trình, đổi ngày, đổi tháng
-document.addEventListener('change', e => {
-  const maCham = e.target.dataset.cham, maCT = e.target.dataset.ct;
-  const id = maCham || maCT;
-  if (!id) {
-    if (e.target.id === 'ngay') { chonTam = {}; veBang(); }
-    if (e.target.id === 'thang') veBang();
-    return;
-  }
-  const ngay = lay('ngay').value;
-  const banGhi = (duLieu.chamCong[ngay] || {})[id];
-
-  if (maCT) {   // chọn công trình
-    if (!e.target.value) { veBang(); return baoLoi(banGhi ? 'Muốn bỏ chấm công thì chọn "Nghỉ".' : ''); }
-    chonTam[id] = e.target.value;
-    if (banGhi) banGhi.ct = e.target.value;
-    return xongViec();
-  }
-
-  const cong = Number(e.target.value);
-  if (cong === 0) {
-    if (banGhi) delete duLieu.chamCong[ngay][id];
-    return xongViec();
-  }
-  const ct = e.target.closest('tr').querySelector('[data-ct]').value;
-  if (!ct) { veBang(); return baoLoi('Hãy thêm và chọn công trình trước khi chấm công.'); }
-  if (!duLieu.chamCong[ngay]) duLieu.chamCong[ngay] = {};
-  // Giữ lương tại thời điểm chấm lần đầu
-  const luong = banGhi ? banGhi.luong : duLieu.congNhan.find(x => x.id === id).luong;
-  duLieu.chamCong[ngay][id] = { cong, luong, ct };
-  xongViec();
-});
-
-// Nút Sửa và Xóa
-document.addEventListener('click', e => {
-  const maSua = e.target.dataset.sua, maXoa = e.target.dataset.xoa;
-  if (maSua) {
-    const cn = duLieu.congNhan.find(x => x.id === maSua);
-    dangSua = maSua;
-    lay('ten').value = cn.ten; lay('nghe').value = cn.nghe; lay('luong').value = cn.luong;
-    lay('them').textContent = 'Cập nhật';
-    lay('huy').hidden = false;
-    lay('ten').scrollIntoView({ block: 'center' });
-    lay('ten').focus();
-  }
-  if (!maXoa) return;
-  if (choXoa !== maXoa) { choXoa = maXoa; return veBang(); }   // bấm 2 lần mới xóa
-  choXoa = null;
-  const [loai, id] = maXoa.split(':');
-  if (loai === 'ct') {
-    const daDung = Object.values(duLieu.chamCong).some(ngay => Object.values(ngay).some(x => x.ct === id));
-    if (daDung) { veBang(); return baoLoi('Không xóa được công trình đã có chấm công.'); }
-    duLieu.congTrinh = duLieu.congTrinh.filter(x => x.id !== id);
-  }
-  if (loai === 'cn') {
-    duLieu.congNhan = duLieu.congNhan.filter(x => x.id !== id);
-    duLieu.tamUng = duLieu.tamUng.filter(x => x.id !== id);
-    for (const ngay in duLieu.chamCong) delete duLieu.chamCong[ngay][id];
-    if (dangSua === id) xoaO();
-  }
-  if (loai === 'ung') duLieu.tamUng = duLieu.tamUng.filter(x => x.ma !== id);
-  xongViec();
-});
-
-// Lưu toàn bộ dữ liệu thành 1 file JSON tải về máy
-lay('luuFile').onclick = () => {
-  taiFile('cham-cong-' + new Date().toLocaleDateString('en-CA') + '.json', JSON.stringify(duLieu, null, 2), 'application/json');
-  chuaLuu = false;
-  baoLoi('Đã tải file dữ liệu về máy. Hãy kiểm tra trong thư mục Downloads.');
-};
-
-// Kiểm tra file có đúng cấu trúc dữ liệu của web không
-function hopLe(d) {
-  const ma = x => typeof x === 'string' && /^\w+$/.test(x);
-  const chu = x => typeof x === 'string';
-  const duong = x => typeof x === 'number' && x > 0;
-  const ngay = x => /^\d{4}-\d{2}-\d{2}$/.test(x);
-  return !!d && [d.congTrinh, d.congNhan, d.tamUng].every(Array.isArray) &&
-    !!d.chamCong && typeof d.chamCong === 'object' &&
-    d.congTrinh.every(x => x && ma(x.id) && chu(x.ten)) &&
-    d.congNhan.every(x => x && ma(x.id) && chu(x.ten) && chu(x.nghe) && duong(x.luong)) &&
-    d.tamUng.every(x => x && ma(x.ma) && ma(x.id) && ngay(x.ngay) && duong(x.tien) && (x.ghiChu === undefined || chu(x.ghiChu))) &&
-    Object.entries(d.chamCong).every(([n, ds]) => ngay(n) && !!ds && Object.entries(ds).every(
-      ([id, x]) => ma(id) && !!x && duong(x.cong) && duong(x.luong) && (!x.ct || ma(x.ct))));
-}
-
-// Mở lại file đã lưu để cập nhật tiếp
-lay('moFile').onchange = async e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  e.target.value = '';   // để lần sau chọn lại cùng file vẫn được
-  let moi;
-  try { moi = JSON.parse(await file.text()); } catch (loi) {}
-  if (!hopLe(moi)) return baoLoi('File không đúng định dạng dữ liệu chấm công.');
-  const dangCo = duLieu.congTrinh.length || duLieu.congNhan.length;
-  if (dangCo && !window.confirm('Dữ liệu đang có sẽ được thay bằng dữ liệu trong file. Tiếp tục?')) return;
-  duLieu = moi;
-  chonTam = {};
-  choXoa = null;
-  xoaO();
-  xongViec();
-  chuaLuu = false;   // vừa mở file, chưa có thay đổi
-  // Chuyển đến tháng mới nhất có chấm công
-  const cacNgay = Object.keys(duLieu.chamCong).sort();
-  if (cacNgay.length) { lay('thang').value = cacNgay[cacNgay.length - 1].slice(0, 7); veBang(); }
-  lay('thongBao').textContent = 'Đã mở file ' + file.name;
-  lay('thongBao').scrollIntoView({ block: 'center' });
-};
-
-// Chấm nhanh: 1 công cho những người đang hiện và chưa được chấm trong ngày
-lay('chamNhanh').onclick = () => {
-  const ngay = lay('ngay').value, ct = lay('ctNhanh').value;
-  if (!ngay || !ct) return baoLoi('Hãy chọn ngày và công trình để chấm nhanh.');
-  const chuaCham = locCongNhan().filter(cn => !(duLieu.chamCong[ngay] || {})[cn.id]);
-  if (!chuaCham.length) return baoLoi('Không còn ai chưa chấm trong ngày này.');
-  if (!duLieu.chamCong[ngay]) duLieu.chamCong[ngay] = {};
-  chuaCham.forEach(cn => duLieu.chamCong[ngay][cn.id] = { cong: 1, luong: cn.luong, ct: ct });
-  xongViec();
-  baoLoi('Đã chấm 1 công cho ' + chuaCham.length + ' người.');
-};
-
-// Tạo file CSV mở được bằng Excel. '\uFEFF' (BOM) giúp Excel đọc đúng tiếng Việt
-function taiCSV(tenFile, cacDong) {
-  const o = x => {
-    let chu = typeof x === 'number' ? String(x).replace('.', ',') : String(x);
-    if (typeof x !== 'number' && /^[=+\-@]/.test(chu)) chu = "'" + chu;   // không cho Excel hiểu là công thức
-    return '"' + chu.replace(/"/g, '""') + '"';
+// Nút xóa trắng toàn bộ dữ liệu đang nhập trong phiên hiện tại
+lay("xoaTrangTatCa").onclick = () => {
+  state = {
+    heSoHinhThuc: {
+      "Toàn thời gian": 1.0,
+      "Thời vụ / Hợp đồng": 0.8,
+      "Bán thời gian / Linh hoạt": 0.6
+    },
+    tyLeBHXH: 0.105,
+    ngayChuanThang: 26,
+    chucVu: JSON.parse(JSON.stringify(DU_LIEU_MAC_DINH.chucVu)),
+    nhanVien: [],
+    chamCong: {}
   };
-  const noiDung = '\uFEFF' + cacDong.map(dong => dong.map(o).join(';')).join('\r\n');
-  taiFile(tenFile, noiDung, 'text/csv;charset=utf-8');
-}
-
-function taiFile(tenFile, noiDung, kieu) {
-  const lienKet = document.createElement('a');
-  lienKet.href = URL.createObjectURL(new Blob([noiDung], { type: kieu }));
-  lienKet.download = tenFile;
-  lienKet.click();
-  setTimeout(() => URL.revokeObjectURL(lienKet.href), 1000);
-}
-
-lay('xuatLuong').onclick = () => {
-  const thang = lay('thang').value;
-  if (!thang) return baoLoi('Hãy chọn tháng.');
-  taiCSV('bang-luong-' + thang + '.csv', [['Họ tên', 'Nghề', 'Tổng công', 'Tiền công', 'Đã ứng', 'Còn lại'],
-    ...duLieu.congNhan.map(cn => {
-      const kq = tinhLuong(cn.id, thang);
-      return [cn.ten, cn.nghe, kq.tongCong, kq.tienCong, kq.daUng, kq.conLai];
-    })]);
+  chuaLuu = false;
+  lay("trangThaiLuu").textContent = "Phiên làm việc trống (không tự lưu)";
+  lay("trangThaiLuu").className = "trang-thai-luu";
+  veTatCa();
+  baoLoi("Đã xóa trắng dữ liệu phiên hiện tại. Khi thoát trang sẽ không lưu lại gì.", true);
 };
 
-// Xuất đúng những gì đang hiện trong bảng chấm công tháng
-lay('xuatThang').onclick = () => {
-  const thang = lay('thang').value;
-  if (!thang) return baoLoi('Hãy chọn tháng.');
-  taiCSV('bang-cham-cong-' + thang + '.csv', [...lay('bangThang').rows].map(dong => [...dong.cells].map(o => o.textContent)));
-};
-
-function inBang(kieu) {
-  if (!lay('thang').value) return baoLoi('Hãy chọn tháng.');
-  document.body.className = kieu;
-  window.print();
-}
-lay('inLuong').onclick = () => inBang('inLuong');
-lay('inThang').onclick = () => inBang('inThang');
-window.onafterprint = () => document.body.className = '';
-
-// Mặc định là hôm nay và tháng hiện tại
-const homNay = new Date().toLocaleDateString('en-CA');
-lay('ngay').value = lay('ngayUng').value = homNay;
-lay('thang').value = homNay.slice(0, 7);
-moTab('tabDuLieu');
+// Khởi tạo ngày & tháng hiện tại
+const homNay = new Date().toLocaleDateString("en-CA");
+lay("ngayCham").value = homNay;
+lay("thangCham").value = homNay.slice(0, 7);
+veTatCa();
 </script>
 </body>
 </html>
